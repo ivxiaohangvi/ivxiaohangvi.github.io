@@ -1,6 +1,6 @@
 ---
 import type { CollectionEntry } from 'astro:content';
-import { moodInfo, type MoodTone } from '../lib/mood';
+import { moodInfo, moodKeyInfo, moodValenceY, type MoodInfo, type MoodTone } from '../lib/mood';
 import { withBase } from '../config';
 import { beijingDateDot, beijingIso, beijingMonthDay, beijingYear } from '../lib/date';
 import '../styles/diary.css';
@@ -18,7 +18,6 @@ const recent = entries
   .slice(0, 10)
   .reverse();
 
-const starHeights = [50, 44, 56, 47, 53, 42, 58, 49, 55, 46];
 const lights: Record<MoodTone, string> = {
   joy: '#f2c16e',
   ease: '#b8d89b',
@@ -27,114 +26,186 @@ const lights: Record<MoodTone, string> = {
   sad: '#9a96ff',
 };
 
-const stops = recent.map((entry, index) => {
-  const info = moodInfo(entry.data.mood, entry.data.moodKey)!;
-  return {
-    entry,
-    info,
-    locked: entry.data.locked === true,
-    light: lights[info.tone],
-    starY: starHeights[index] ?? 50,
-    delay: -(index * 1.7).toFixed(1),
-    float: (6.8 + (index % 4) * 0.9).toFixed(1),
-    ray: (9.4 + (index % 3) * 1.8).toFixed(1),
-  };
-});
+/** 两端留白（百分比），给边缘标签留呼吸 */
+const STOP_PAD = 6;
+/** 相邻两条记录超过这么多天，视为大空档，用虚线连接 */
+const GAP_DAYS = 14;
 
-const first = recent[0];
-const last = recent[recent.length - 1];
+/** 稳定的条目级随机：同一个条目每次构建得到同一组浮动参数 */
+function mulberry32(seed: number): () => number {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function hashOf(value: string): number {
+  let hash = 0;
+  for (const char of value) hash = (hash * 31 + (char.codePointAt(0) ?? 0)) % 9973;
+  return hash;
+}
+
+/** 北京时间日历日序号（+08:00 无夏令时，直接平移） */
+const BEIJING_OFFSET = 8 * 60 * 60 * 1000;
+const DAY = 24 * 60 * 60 * 1000;
+const beijingDayIndex = (date: Date): number => Math.floor((date.valueOf() + BEIJING_OFFSET) / DAY);
+
+const byDay = new Map<number, CollectionEntry<'diary'>[]>();
+for (const entry of recent) {
+  const key = beijingDayIndex(entry.data.date);
+  const list = byDay.get(key) ?? [];
+  list.push(entry);
+  byDay.set(key, list);
+}
+
+// x 轴混合分布：平日平均铺开；只有 >14 天的大空档才按天数拉开，让空档可见
+const dayKeys = [...byDay.keys()];
+const dayAnchors = new Map<number, number>();
+{
+  const spans: number[] = [];
+  for (let i = 0; i < dayKeys.length - 1; i += 1) {
+    const gap = dayKeys[i + 1] - dayKeys[i];
+    spans.push(gap > GAP_DAYS ? gap / GAP_DAYS : 1);
+  }
+  const total = spans.reduce((a, b) => a + b, 0);
+  let cursor = 0;
+  for (let i = 0; i < dayKeys.length; i += 1) {
+    dayAnchors.set(
+      dayKeys[i],
+      dayKeys.length === 1 ? 50 : STOP_PAD + (cursor / Math.max(total, 1)) * (100 - 2 * STOP_PAD),
+    );
+    if (i < spans.length) cursor += spans[i];
+  }
+}
+
+// 同一天的多条记录围绕当日锚点小簇展开：仍各代表一个「时刻」
+const rawStops: {
+  entry: CollectionEntry<'diary'>;
+  info: MoodInfo;
+  locked: boolean;
+  light: string;
+  xPct: number;
+  starY: number;
+  delay: string;
+  float: string;
+  ray: string;
+}[] = [];
+
+for (const [day, list] of byDay) {
+  const anchor = dayAnchors.get(day) ?? 50;
+  const count = list.length;
+  const ordered = [...list].sort((a, b) => a.data.date.valueOf() - b.data.date.valueOf());
+  ordered.forEach((entry, index) => {
+    const info = moodInfo(entry.data.mood, entry.data.moodKey)!;
+    const random = mulberry32(hashOf(entry.id) * 7919 + 104729);
+    const cluster = count > 1 ? (index - (count - 1) / 2) * (5 / count) : 0;
+    const jitter = (random() - 0.5) * 0.8;
+    const xPct = recent.length === 1 ? 50 : Math.min(97, Math.max(3, anchor + cluster + jitter));
+    rawStops.push({
+      entry,
+      info,
+      locked: entry.data.locked === true,
+      light: lights[info.tone],
+      xPct: Math.round(xPct * 100) / 100,
+      starY: moodValenceY(info.valence),
+      float: (6.4 + random() * 4.6).toFixed(1),
+      delay: (-(random() * 12)).toFixed(1),
+      ray: (9 + random() * 4.5).toFixed(1),
+    });
+  });
+}
+
+const stops = rawStops.sort((a, b) => a.xPct - b.xPct);
+const stopDayIndexes = stops.map((stop) => beijingDayIndex(stop.entry.data.date));
+
+/** dashed[i] = 第 i 站与第 i+1 站之间是大空档 */
+const dashed = stops.slice(0, -1).map((_, i) => stopDayIndexes[i + 1] - stopDayIndexes[i] > GAP_DAYS);
+
+// 两端延伸：左侧取「第一个节点的前一条心情」的高度，右侧固定平静高度
+const allMoodDesc = entries
+  .filter((entry) => Boolean(moodInfo(entry.data.mood, entry.data.moodKey)))
+  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+const prevEntry = allMoodDesc[recent.length];
+const prevInfo = prevEntry ? moodInfo(prevEntry.data.mood, prevEntry.data.moodKey) : null;
+const leftY = prevInfo ? moodValenceY(prevInfo.valence) : (stops[0]?.starY ?? 48);
+const rightY = moodValenceY(0);
+
+/**
+ * 交给 Canvas 的站点数据：[x%、y%、颜色、浮动周期s、浮动相位s]
+ * 坐标在构建期就定死，运行期不再测量任何 DOM 位置。
+ */
+const threadStops = stops.map((stop) => [
+  Number(stop.xPct.toFixed(2)),
+  Number(stop.starY.toFixed(2)),
+  stop.light,
+  Number(stop.float),
+  Number(stop.delay),
+]);
+
+const first = stops[0];
+const last = stops[stops.length - 1];
 const startDate = first
-  ? beijingYear(first.data.date) === beijingYear(last.data.date)
-    ? beijingMonthDay(first.data.date)
-    : beijingDateDot(first.data.date)
+  ? beijingYear(first.entry.data.date) === beijingYear(last.entry.data.date)
+    ? beijingMonthDay(first.entry.data.date)
+    : beijingDateDot(first.entry.data.date)
   : '';
-const range = first ? `${startDate} — ${beijingMonthDay(last.data.date)}` : '';
+const range = first ? `${startDate} — ${beijingMonthDay(last.entry.data.date)}` : '';
 
 const continuum = `linear-gradient(90deg, ${stops
-  .map((stop, index) => {
-    const position = stops.length === 1 ? 50 : (index / (stops.length - 1)) * 100;
-    return `${stop.light} ${position}%`;
-  })
+  .map((stop) => `${stop.light} ${stops.length === 1 ? 50 : stop.xPct}%`)
   .join(', ')})`;
 
-const points = stops.map((stop, index) => ({
-  x: ((index + 0.5) / stops.length) * 1000,
-  y: stop.starY,
-}));
-
-const linePoints = [
-  { x: 0, y: points[0]?.y ?? 50 },
-  ...points,
-  { x: 1000, y: points[points.length - 1]?.y ?? 50 },
-];
-
-const threadPath = linePoints.reduce((path, point, index) => {
-  if (index === 0) return `M ${point.x} ${point.y}`;
-  const previous = linePoints[index - 1];
-  const midpoint = (previous.x + point.x) / 2;
-  return `${path} C ${midpoint} ${previous.y}, ${midpoint} ${point.y}, ${point.x} ${point.y}`;
-}, '');
+const LEGEND = (['veryHappy', 'happy', 'neutral', 'sad', 'verySad'] as const).map((key) => {
+  const info = moodKeyInfo(key)!;
+  return { tone: info.tone, label: info.label };
+});
 ---
+
 {
   stops.length > 0 && (
-    <div class="spectrum" data-reveal>
+    <div class="spectrum" data-reveal data-reveal-early>
       <div class="spectrum-stage">
+        <div class="spectrum-now" aria-hidden="true">
+          <span class="spectrum-now-word">心情</span>
+        </div>
         <div class="spectrum-field" aria-hidden="true">
           <span class="spectrum-aura" style={`background: ${continuum}`}></span>
           <span class="spectrum-band" style={`background: ${continuum}`}></span>
           <span class="spectrum-glint"></span>
-          <svg class="spectrum-thread" viewBox="0 0 1000 100" preserveAspectRatio="none">
-            <defs>
-              <linearGradient id="spectrum-thread-gradient" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1000" y2="0">
-                {stops.map((stop, index) => (
-                  <stop
-                    offset={`${stops.length === 1 ? 50 : (index / (stops.length - 1)) * 100}%`}
-                    stop-color={stop.light}
-                  />
-                ))}
-              </linearGradient>
-            </defs>
-            <path
-              class="spectrum-thread-halo"
-              d={threadPath}
-              stroke="url(#spectrum-thread-gradient)"
-              pathLength="1000"
-              vector-effect="non-scaling-stroke"
-            ></path>
-            <path
-              class="spectrum-thread-core"
-              d={threadPath}
-              stroke="url(#spectrum-thread-gradient)"
-              pathLength="1000"
-              vector-effect="non-scaling-stroke"
-            ></path>
-            <path
-              class="spectrum-thread-spark"
-              d={threadPath}
-              pathLength="1000"
-              vector-effect="non-scaling-stroke"
-            ></path>
-          </svg>
+          <canvas
+            class="spectrum-thread"
+            data-stops={JSON.stringify(threadStops)}
+            data-gaps={JSON.stringify(dashed)}
+            data-left-y={leftY}
+            data-right-y={rightY}
+          ></canvas>
+          <canvas class="spectrum-trail"></canvas>
         </div>
 
         <ol class="spectrum-track" aria-label={`最近 ${stops.length} 次有心情的迹忆，按时间从左到右`}>
-          {stops.map(({ entry, info, locked, light, starY, delay, float, ray }) => (
+          {stops.map(({ entry, info, locked, light, xPct, starY, delay, float, ray }, index) => (
             <li
               class="spectrum-stop"
-              style={`--light: ${light}; --star-y: ${starY}%; --delay: ${delay}s; --float: ${float}s; --ray: ${ray}s;`}
+              data-mood={info.label}
+              data-tone={info.tone}
+              style={`--light: ${light}; --x: ${xPct}%; --star-y: ${starY}%; --delay: ${delay}s; --float: ${float}s; --ray: ${ray}s;`}
             >
               <a
                 class="spectrum-event"
                 href={withBase(`/diary/${entry.id}/`)}
                 aria-label={`${beijingDateDot(entry.data.date)}，${info.label}。${locked ? '这一页已封存，去解锁' : '读这一页迹忆'}`}
               >
+                <span class="spectrum-halo" aria-hidden="true"></span>
                 <span class="spectrum-ray" aria-hidden="true"></span>
                 <span class="spectrum-star" aria-hidden="true"></span>
                 <span class="spectrum-glyph" aria-hidden="true">
                   {info.emoji}
                 </span>
                 <span class="spectrum-mark">
-                  <span class="spectrum-name">{info.label}</span>
                   <time class="spectrum-day" datetime={beijingIso(entry.data.date)} aria-hidden="true">
                     {beijingMonthDay(entry.data.date)}
                   </time>
@@ -145,6 +216,15 @@ const threadPath = linePoints.reduce((path, point, index) => {
         </ol>
       </div>
 
+      <div class="spectrum-legend" aria-hidden="true">
+        {LEGEND.map(({ tone, label }) => (
+          <span class="spectrum-legend-item" data-tone={tone}>
+            <span class="spectrum-legend-dot" style={`--light: ${lights[tone]}`}></span>
+            <span class="spectrum-legend-name">{label}</span>
+          </span>
+        ))}
+      </div>
+
       <div class="spectrum-foot">
         <span>近 {stops.length} 次心情 · 由左至右</span>
         <span class="spectrum-range">{range} · BJT</span>
@@ -153,3 +233,7 @@ const threadPath = linePoints.reduce((path, point, index) => {
   )
 }
 {note && <p class="sample-note">{note}</p>}
+
+<script>
+  import '../scripts/mood-spectrum';
+</script>

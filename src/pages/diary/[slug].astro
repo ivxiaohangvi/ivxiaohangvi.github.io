@@ -135,7 +135,7 @@ const typingBoot = typingJson
         {moodInfo(entry.data.mood, entry.data.moodKey) ? (
           <MoodBadge mood={entry.data.mood} moodKey={entry.data.moodKey} size="lg" />
         ) : (
-          <span class="entry-no-mood">心情未知</span>
+          <span class="entry-no-mood">未记心情</span>
         )}
         {entry.data.sample && <span class="sample-stamp">示例内容</span>}
         {locked && (

@@ -1332,16 +1332,6 @@ body.is-bare .grain {
   }
 }
 
-@keyframes spectrum-float {
-  0%,
-  100% {
-    translate: 0 0;
-  }
-  50% {
-    translate: 2px -8px;
-  }
-}
-
 /* 8 · 夜航 --------------------------------------------------------------- */
 .night-section {
   display: grid;

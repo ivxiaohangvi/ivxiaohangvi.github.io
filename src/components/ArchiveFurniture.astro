@@ -1,6 +1,7 @@
 ---
 import FilmCanister from './FilmCanister.astro';
 import type { FurnitureItem, FurnitureSkin, FurnitureUnit } from '../lib/archive';
+import type { MoodTone } from '../lib/mood';
 
 interface Props {
   skin: FurnitureSkin;
@@ -45,6 +46,30 @@ const BOOK_INK: Record<string, string> = {
   still: 'var(--book-ink)',
   low: 'var(--book-ink)',
   sad: 'var(--book-ink)',
+};
+
+/** 平票（并列主导心情）时，把几种心情色按等权一路混成一个颜色 */
+function blendOf(
+  tones: MoodTone[] | undefined,
+  vars: Record<string, string>,
+  fallback: string,
+): string {
+  if (!tones || tones.length === 0) return fallback;
+  if (tones.length === 1) return vars[tones[0]] ?? fallback;
+  let mix = vars[tones[0]] ?? fallback;
+  for (let i = 1; i < tones.length; i += 1) {
+    const share = ((i / (i + 1)) * 100).toFixed(1);
+    mix = `color-mix(in srgb, ${mix} ${share}%, ${vars[tones[i]] ?? fallback})`;
+  }
+  return mix;
+}
+
+const DUST_VARS: Record<string, string> = {
+  joy: 'var(--dust-joy)',
+  ease: 'var(--dust-ease)',
+  still: 'var(--dust-still)',
+  low: 'var(--dust-low)',
+  sad: 'var(--dust-sad)',
 };
 
 /** 瓶里的光：颜色跟着当月主导心情走 */
@@ -169,9 +194,12 @@ function particlesOf(item: FurnitureItem) {
       durY: round(15 + random() * 19),
       delayX: round(-(random() * 36)),
       delayY: round(-(random() * 34)),
-      /** 一瓶一个主色（夜间用），掺过相邻心情色的留到白天用 */
-      color: `var(--dust-${dustToneOf(item.tone)})`,
-      colorMix: dustMixOf(item.tone, Math.floor(random() * 216)),
+      /** 主色跟着当月主导心情走；平票时几种心情色等权混在一起 */
+      color: blendOf(item.tones, DUST_VARS, 'var(--dust-still)'),
+      colorMix:
+        item.tones?.length === 1
+          ? dustMixOf(item.tones[0], Math.floor(random() * 216))
+          : blendOf(item.tones, DUST_VARS, 'var(--dust-still)'),
     });
   }
 
@@ -301,7 +329,7 @@ function particlesOf(item: FurnitureItem) {
                               class="book"
                               href={item.href}
                               aria-label={item.aria}
-                              style={`--fill:${BOOK_FILL[item.tone ?? ''] ?? 'var(--book-none)'};--ink-on:${BOOK_INK[item.tone ?? ''] ?? 'var(--book-ink)'};--lift:${liftOf(item)}px`}
+                              style={`--fill:${blendOf(item.tones, BOOK_FILL, 'var(--book-none)')};--ink-on:${item.tones?.length === 1 ? (BOOK_INK[item.tones[0]] ?? 'var(--book-ink)') : 'var(--book-ink)'};--lift:${liftOf(item)}px`}
                             >
                               <span class="book-band" aria-hidden="true" />
                               <span class="book-month">{item.label}</span>

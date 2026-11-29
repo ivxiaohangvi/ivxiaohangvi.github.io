@@ -7,22 +7,24 @@ export interface MoodInfo {
   emoji: string;
   label: string;
   tone: MoodTone;
+  /** 效价：veryHappy=+2 … verySad=−2，光谱的 y 轴高度由它决定 */
+  valence: number;
 }
 
 const MOOD_KEY_INFO: Record<MoodKey, MoodInfo> = {
-  veryHappy: { emoji: '😊', label: '开心', tone: 'joy' },
-  happy: { emoji: '🙂', label: '愉悦', tone: 'ease' },
-  neutral: { emoji: '😐', label: '平静', tone: 'still' },
-  sad: { emoji: '😕', label: '低落', tone: 'low' },
-  verySad: { emoji: '😔', label: '难过', tone: 'sad' },
+  veryHappy: { emoji: '😊', label: '开心', tone: 'joy', valence: 2 },
+  happy: { emoji: '🙂', label: '愉悦', tone: 'ease', valence: 1 },
+  neutral: { emoji: '😐', label: '平静', tone: 'still', valence: 0 },
+  sad: { emoji: '😕', label: '低落', tone: 'low', valence: -1 },
+  verySad: { emoji: '😔', label: '难过', tone: 'sad', valence: -2 },
 };
 
-const MOODS: Record<string, { label: string; tone: MoodTone }> = {
-  '😊': { label: '开心', tone: 'joy' },
-  '🙂': { label: '愉悦', tone: 'ease' },
-  '😐': { label: '平静', tone: 'still' },
-  '😕': { label: '低落', tone: 'low' },
-  '😔': { label: '难过', tone: 'sad' },
+const MOODS: Record<string, { label: string; tone: MoodTone; valence: number }> = {
+  '😊': { label: '开心', tone: 'joy', valence: 2 },
+  '🙂': { label: '愉悦', tone: 'ease', valence: 1 },
+  '😐': { label: '平静', tone: 'still', valence: 0 },
+  '😕': { label: '低落', tone: 'low', valence: -1 },
+  '😔': { label: '难过', tone: 'sad', valence: -2 },
 };
 
 const normalize = (emoji: string): string => emoji.replace(/\uFE0F/g, '');
@@ -50,4 +52,22 @@ export function moodInfo(mood?: string, moodKey?: string): MoodInfo | null {
   if (!mood) return null;
   const key = normalize(mood);
   return NORMALIZED.get(ALIASES[key] ?? key) ?? null;
+}
+
+/** 光谱 y 轴：效价 → 星点高度（百分比）。开心在高处、难过在低处。 */
+export function moodValenceY(valence: number): number {
+  switch (valence) {
+    case 2:
+      return 24;
+    case 1:
+      return 36;
+    case 0:
+      return 48;
+    case -1:
+      return 60;
+    case -2:
+      return 72;
+    default:
+      return 48;
+  }
 }

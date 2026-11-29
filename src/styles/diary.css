@@ -46,6 +46,31 @@
   overflow: hidden;
 }
 
+/* 框内顶部的「心情」变量占位符：游走光点触碰哪站，就显示哪站的心情 */
+.spectrum-now {
+  position: absolute;
+  top: 0.95rem;
+  left: 50%;
+  z-index: 5;
+  transform: translateX(-50%);
+  font-family: var(--font-mono);
+  font-size: 1.12rem;
+  line-height: 1.5;
+  letter-spacing: 0.24em;
+  text-indent: 0.24em;
+  color: rgba(236, 231, 218, 0.5);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0.32;
+  will-change: opacity;
+}
+
+.spectrum-now-word {
+  transition: color 0.4s ease, text-shadow 0.4s ease;
+  color: color-mix(in srgb, var(--light, #ece7da) 72%, #fff);
+  text-shadow: 0 0 16px color-mix(in srgb, var(--light, #ece7da) 34%, transparent);
+}
+
 .spectrum-field {
   position: absolute;
   inset: 0;
@@ -89,35 +114,19 @@
   z-index: 2;
   width: 100%;
   height: 100%;
-  overflow: visible;
   pointer-events: none;
-}
-
-.spectrum-thread-halo {
-  fill: none;
-  stroke-width: 8;
-  opacity: 0.28;
-  filter: blur(5px);
   mix-blend-mode: screen;
 }
 
-.spectrum-thread-core {
-  fill: none;
-  stroke-width: 1.15;
-  opacity: 0.9;
+/* 光点单独一层：只在经过的小矩形里擦除重画，曲线上百帧才重绘一次 */
+.spectrum-trail {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
   mix-blend-mode: screen;
-}
-
-.spectrum-thread-spark {
-  fill: none;
-  stroke: rgba(255, 255, 255, 0.86);
-  stroke-width: 1.3;
-  stroke-linecap: round;
-  stroke-dasharray: 30 970;
-  opacity: 0;
-  mix-blend-mode: screen;
-  animation: spectrum-spark 16s linear infinite;
-  animation-delay: -4s;
 }
 
 .spectrum-glint {
@@ -149,29 +158,35 @@
 }
 
 .spectrum-track {
-  position: relative;
+  position: absolute;
+  inset: 0;
   z-index: 3;
-  display: flex;
-  height: 100%;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .spectrum-stop {
-  flex: 1 1 0;
-  min-width: 0;
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--x, 50%);
+  width: 0;
 }
 
 .spectrum-event {
-  position: relative;
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  height: 100%;
+  width: 2.4rem;
   padding: 0 0.2rem 1.25rem;
   color: inherit;
   text-decoration: none;
+  transform: translateX(-50%);
   transition: opacity 0.35s ease;
 }
 
@@ -188,7 +203,7 @@
   position: absolute;
   top: 7%;
   left: 50%;
-  width: min(12rem, 165%);
+  width: 9.5rem;
   height: 79%;
   pointer-events: none;
   background:
@@ -209,10 +224,11 @@
       color-mix(in srgb, var(--light) 18%, transparent) 28%,
       transparent 84%
     );
-  filter: blur(13px) saturate(1.12);
+  filter: blur(13px) saturate(1) brightness(0.6);
   opacity: 0.52;
   mix-blend-mode: screen;
   transform: translateX(-50%);
+  transition: filter var(--light-dur, 0.4s) ease;
   animation: spectrum-ray var(--ray) ease-in-out infinite;
   animation-delay: var(--delay);
 }
@@ -234,29 +250,57 @@
     color-mix(in srgb, var(--light) 24%, transparent) 82%,
     transparent
   );
-  opacity: 0.72;
+  opacity: 0.45;
   transform: translateX(-50%);
+  transition: opacity var(--light-dur, 0.4s) ease;
 }
 
 .spectrum-star {
   position: absolute;
-  top: var(--star-y);
+  top: calc(var(--star-y) + var(--float, 0px));
   left: 50%;
   z-index: 2;
-  width: 5px;
-  height: 5px;
+  width: var(--star-size, 5px);
+  height: var(--star-size, 5px);
   border-radius: 50%;
-  background: color-mix(in srgb, var(--light) 64%, #fff);
+  background: color-mix(in srgb, var(--light) 46%, transparent);
   box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--light) 52%, transparent),
-    0 0 11px 2px color-mix(in srgb, var(--light) 76%, transparent),
-    0 0 30px 8px color-mix(in srgb, var(--light) 32%, transparent);
-  transform: translate(-50%, -50%);
+    0 0 0 1px color-mix(in srgb, var(--light) 30%, transparent),
+    0 0 7px 1px color-mix(in srgb, var(--light) 34%, transparent),
+    0 0 18px 5px color-mix(in srgb, var(--light) 16%, transparent);
+  opacity: 0.62;
+  /* 居中不用 translate/transform：百分比位移在 scale 作用时会跟着被放大，
+     放大 1.6 倍时星点就向左上偏 (1.6-1)/2 个直径，看着像浮到线上方去了。
+     改用负外边距，外边距不参与变换矩阵；纵向浮动走 top（绝对定位，只影响自己）。 */
+  margin-left: calc(var(--star-size, 5px) / -2);
+  margin-top: calc(var(--star-size, 5px) / -2);
   transition:
     scale 0.4s var(--ease),
-    box-shadow 0.4s ease;
-  animation: spectrum-float var(--float) ease-in-out infinite;
-  animation-delay: var(--delay);
+    box-shadow var(--light-dur, 0.4s) ease,
+    background var(--light-dur, 0.4s) ease,
+    opacity var(--light-dur, 0.4s) ease;
+  /* 浮动由脚本驱动：同一份偏移既写给这里，也画进曲线，两者不会脱钩 */
+}
+
+/* 点亮时铺在星点下面的光晕：只动 opacity，不动 box-shadow，省掉重绘 */
+.spectrum-halo {
+  position: absolute;
+  top: var(--star-y);
+  left: 50%;
+  z-index: 1;
+  width: 11rem;
+  height: 11rem;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--light) 40%, transparent),
+    color-mix(in srgb, var(--light) 12%, transparent) 34%,
+    transparent 68%
+  );
+  mix-blend-mode: screen;
+  opacity: 0;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
 }
 
 .spectrum-glyph {
@@ -282,24 +326,11 @@
   flex-direction: column;
   align-items: center;
   gap: 0.2rem;
-  max-width: 100%;
+  max-width: none;
   white-space: nowrap;
-  transition: transform 0.35s var(--ease);
-}
-
-.spectrum-name {
-  overflow: hidden;
-  max-width: 100%;
-  font-family: var(--font-display);
-  font-size: clamp(0.68rem, 1vw, 0.86rem);
-  line-height: 1.3;
-  letter-spacing: 0.06em;
-  color: rgba(236, 231, 218, 0.7);
-  text-overflow: ellipsis;
-  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.7);
   transition:
-    color 0.3s ease,
-    letter-spacing 0.3s var(--ease);
+    transform 0.35s var(--ease),
+    opacity 0.3s ease;
 }
 
 .spectrum-day {
@@ -332,12 +363,6 @@
   transform: translate(-50%, 0);
 }
 
-.spectrum-event:hover .spectrum-name,
-.spectrum-event:focus-visible .spectrum-name {
-  color: #f2eee3;
-  letter-spacing: 0.1em;
-}
-
 .spectrum-event:hover .spectrum-day,
 .spectrum-event:focus-visible .spectrum-day {
   opacity: 0.72;
@@ -347,6 +372,15 @@
 .spectrum-event:hover .spectrum-mark,
 .spectrum-event:focus-visible .spectrum-mark {
   transform: translateY(-3px);
+}
+
+.spectrum-event.is-crowded .spectrum-mark {
+  opacity: 0;
+}
+
+.spectrum-event.is-crowded:hover .spectrum-mark,
+.spectrum-event.is-crowded:focus-visible .spectrum-mark {
+  opacity: 1;
 }
 
 @media (hover: hover) {
@@ -377,6 +411,39 @@
 .spectrum-range {
   color: rgba(236, 231, 218, 0.62);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.spectrum-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.36rem 1.1rem;
+  padding: 0.5rem 0.95rem 0.55rem;
+  border-top: 1px solid rgba(236, 231, 218, 0.09);
+  background: rgba(4, 11, 12, 0.24);
+  font-family: var(--font-mono);
+  font-size: 0.5rem;
+  line-height: 1.5;
+  letter-spacing: 0.12em;
+  color: rgba(236, 231, 218, 0.5);
+}
+
+.spectrum-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.36rem;
+}
+
+.spectrum-legend-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--light) 70%, #fff);
+  box-shadow: 0 0 8px 1px color-mix(in srgb, var(--light) 60%, transparent);
+}
+
+.spectrum-legend-name {
   white-space: nowrap;
 }
 
@@ -419,21 +486,29 @@
   animation-name: spectrum-breathe-day;
 }
 
-:root:not([data-theme='dark']) .spectrum-thread-halo {
-  opacity: 0.22;
-  filter: blur(4px) brightness(0.66) saturate(1.5);
-  mix-blend-mode: multiply;
-}
-
-:root:not([data-theme='dark']) .spectrum-thread-core {
-  opacity: 0.74;
-  filter: brightness(0.58) saturate(1.6);
-  mix-blend-mode: multiply;
-}
-
-:root:not([data-theme='dark']) .spectrum-thread-spark {
-  stroke: color-mix(in srgb, var(--brass) 72%, var(--ink));
+/* 画面上的曲线/光点是 canvas，颜色由脚本按主题决定；这里只管混合方式 */
+:root:not([data-theme='dark']) .spectrum-thread,
+:root:not([data-theme='dark']) .spectrum-trail {
   mix-blend-mode: normal;
+}
+
+:root:not([data-theme='dark']) .spectrum-now-word {
+  color: color-mix(in srgb, var(--light, #a57c3f) 46%, var(--ink, #1c2422));
+  text-shadow: none;
+}
+
+:root:not([data-theme='dark']) .spectrum-halo {
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--light) 44%, transparent),
+    color-mix(in srgb, var(--light) 16%, transparent) 38%,
+    transparent 70%
+  );
+  mix-blend-mode: multiply;
+}
+
+:root:not([data-theme='dark']) .spectrum-now {
+  color: color-mix(in srgb, var(--ink) 52%, transparent);
 }
 
 :root:not([data-theme='dark']) .spectrum-glint {
@@ -473,13 +548,54 @@
   opacity: 0.4;
 }
 
+/* 色弱友好：五种心情不只靠色相区分。
+   ① 明度分档——往墨色里混的比例依次加深（开心最浅、难过最深），
+      于是不看色相也能把这五档排成一列；
+   ② 统一的深色描边——给每个点一条硬边，弱色也能看清轮廓；
+   ③ 纵向位置本来就是编码（越高兴越高），是最稳的那条冗余通道。 */
+.spectrum-stop[data-tone='veryHappy'],
+.spectrum-legend-item[data-tone='veryHappy'] {
+  --depth: 26%;
+}
+
+.spectrum-stop[data-tone='happy'],
+.spectrum-legend-item[data-tone='happy'] {
+  --depth: 38%;
+}
+
+.spectrum-stop[data-tone='neutral'],
+.spectrum-legend-item[data-tone='neutral'] {
+  --depth: 50%;
+}
+
+.spectrum-stop[data-tone='sad'],
+.spectrum-legend-item[data-tone='sad'] {
+  --depth: 62%;
+}
+
+.spectrum-stop[data-tone='verySad'],
+.spectrum-legend-item[data-tone='verySad'] {
+  --depth: 74%;
+}
+
 :root:not([data-theme='dark']) .spectrum-star {
-  background: color-mix(in srgb, var(--light) 52%, var(--ink));
+  --star-size: 6px;
+  width: var(--star-size);
+  height: var(--star-size);
+  background: color-mix(
+    in srgb,
+    color-mix(in srgb, var(--light) var(--depth, 50%), var(--ink)) 34%,
+    transparent
+  );
   box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--light) 55%, var(--ink)),
-    0 0 11px 2px color-mix(in srgb, var(--light) 55%, transparent),
-    0 0 28px 7px color-mix(in srgb, var(--light) 26%, transparent);
+    0 0 0 1px color-mix(in srgb, color-mix(in srgb, var(--light) var(--depth, 50%), var(--ink)) 50%, transparent),
+    0 0 7px 2px color-mix(in srgb, var(--light) 24%, transparent);
   mix-blend-mode: multiply;
+}
+
+:root:not([data-theme='dark']) .spectrum-legend-dot {
+  background: color-mix(in srgb, var(--light) var(--depth, 50%), var(--ink));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--light) calc(var(--depth, 50%) + 18%), var(--ink));
 }
 
 :root:not([data-theme='dark']) .spectrum-event:hover .spectrum-star,
@@ -499,16 +615,6 @@
   filter: saturate(0.95) drop-shadow(0 2px 7px rgba(28, 36, 34, 0.24));
 }
 
-:root:not([data-theme='dark']) .spectrum-name {
-  color: color-mix(in srgb, var(--light) 26%, var(--ink));
-  text-shadow: none;
-}
-
-:root:not([data-theme='dark']) .spectrum-event:hover .spectrum-name,
-:root:not([data-theme='dark']) .spectrum-event:focus-visible .spectrum-name {
-  color: var(--ink);
-}
-
 :root:not([data-theme='dark']) .spectrum-day {
   color: color-mix(in srgb, var(--light) 38%, var(--ink-soft));
 }
@@ -521,6 +627,17 @@
 
 :root:not([data-theme='dark']) .spectrum-range {
   color: color-mix(in srgb, var(--ink) 76%, transparent);
+}
+
+:root:not([data-theme='dark']) .spectrum-legend {
+  border-top-color: color-mix(in srgb, var(--ink) 12%, transparent);
+  background: color-mix(in srgb, var(--paper) 40%, transparent);
+  color: color-mix(in srgb, var(--ink) 56%, transparent);
+}
+
+:root:not([data-theme='dark']) .spectrum-legend-dot {
+  background: color-mix(in srgb, var(--light) 60%, var(--ink));
+  box-shadow: 0 0 6px 0 color-mix(in srgb, var(--light) 40%, transparent);
 }
 
 .diary-epigraph {
@@ -1279,14 +1396,18 @@ body:has(.diary-typing[data-typing-state='typing']) .dm-top {
     height: clamp(13rem, 54vw, 15.5rem);
   }
 
-  .spectrum-event {
-    padding-inline: 0.08rem;
-    padding-bottom: 1.1rem;
+  .spectrum-now {
+    top: 0.5rem;
+    padding: 0.2rem 0.65rem;
+    font-size: 0.5rem;
+    letter-spacing: 0.18em;
+    text-indent: 0.18em;
   }
 
-  .spectrum-name {
-    font-size: 0.58rem;
-    letter-spacing: 0.02em;
+  .spectrum-event {
+    width: 2rem;
+    padding-inline: 0.08rem;
+    padding-bottom: 1.1rem;
   }
 
   .spectrum-day {
@@ -1299,7 +1420,14 @@ body:has(.diary-typing[data-typing-state='typing']) .dm-top {
   }
 
   .spectrum-ray {
-    width: 170%;
+    width: 4.6rem;
+  }
+
+  .spectrum-legend {
+    padding-inline: 0.7rem;
+    gap: 0.3rem 0.9rem;
+    font-size: 0.46rem;
+    letter-spacing: 0.06em;
   }
 
   .spectrum-foot {

@@ -161,7 +161,7 @@ const nightWrap = !/^[“"‘'「『]/.test(nightExcerpt);
               )}
               <p class="now-text">{plainText(latestDiary.body).slice(0, 120)}{plainText(latestDiary.body).length > 120 ? '…' : ''}</p>
               <div class="now-foot">
-                <span class="now-caption">{nowMood ? `这一天的心情：${nowMood.label}` : '心情未知'}</span>
+                <span class="now-caption">{nowMood ? `当时的心情：${nowMood.label}` : '未记心情'}</span>
                 <a class="text-link" href={withBase(`/diary/${latestDiary.id}/`)}>读这一页 <span aria-hidden="true">→</span></a>
               </div>
             </>

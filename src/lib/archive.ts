@@ -25,8 +25,8 @@ export interface ArchiveMonth {
   entries: ArchiveEntry[];
   count: number;
   isEmpty: boolean;
-  /** 当月出现次数最多的心情，决定书脊颜色 */
-  tone: MoodTone | null;
+  /** 当月出现次数最多的心情（可并列），决定书脊颜色 */
+  dominant: MoodTone[];
   tones: Partial<Record<MoodTone, number>>;
 }
 
@@ -70,17 +70,10 @@ function countTones(entries: CollectionEntry<'diary'>[]): Partial<Record<MoodTon
   return tones;
 }
 
-function dominantTone(tones: Partial<Record<MoodTone, number>>): MoodTone | null {
-  let best: MoodTone | null = null;
-  let bestCount = 0;
-  for (const tone of TONE_ORDER) {
-    const count = tones[tone] ?? 0;
-    if (count > bestCount) {
-      best = tone;
-      bestCount = count;
-    }
-  }
-  return best;
+function dominantTones(tones: Partial<Record<MoodTone, number>>): MoodTone[] {
+  const bestCount = Math.max(0, ...TONE_ORDER.map((tone) => tones[tone] ?? 0));
+  if (bestCount === 0) return [];
+  return TONE_ORDER.filter((tone) => (tones[tone] ?? 0) === bestCount);
 }
 
 async function buildArchive(): Promise<ArchiveYear[]> {
@@ -116,7 +109,7 @@ async function buildArchive(): Promise<ArchiveYear[]> {
         entries: list.map(toArchiveEntry),
         count: list.length,
         isEmpty: list.length === 0,
-        tone: dominantTone(tones),
+        dominant: dominantTones(tones),
         tones,
       };
     });
@@ -193,7 +186,7 @@ export interface FurnitureItem {
   countLabel: string;
   href: string;
   aria: string;
-  tone?: MoodTone | null;
+  tones?: MoodTone[];
   isEmpty?: boolean;
 }
 
@@ -220,7 +213,7 @@ export async function getDiaryFurniture(): Promise<FurnitureUnit[]> {
       countLabel: `${month.count} 篇`,
       href: month.href,
       aria: `${year.year} 年 ${month.nameCn}，${month.count} 篇日记`,
-      tone: month.tone,
+      tones: month.dominant,
       isEmpty: month.isEmpty,
     })),
   }));
@@ -294,7 +287,7 @@ export async function getMomentFurniture(): Promise<FurnitureUnit[]> {
       items: Array.from({ length: 12 }, (_, index) => {
         const month = pad2(index + 1);
         const list = monthMap.get(month) ?? [];
-        const tone = dominantTone(
+        const tones = dominantTones(
           list.reduce<Partial<Record<MoodTone, number>>>((tones, moment) => {
             const info = moodInfo(moment.data.mood, moment.data.moodKey);
             if (info) tones[info.tone] = (tones[info.tone] ?? 0) + 1;
@@ -313,7 +306,7 @@ export async function getMomentFurniture(): Promise<FurnitureUnit[]> {
             list.length === 0
               ? `${year} 年 ${name}月，还没有动态`
               : `${year} 年 ${name}月，${list.length} 则动态`,
-          tone,
+          tones,
           isEmpty: list.length === 0,
         };
       }),

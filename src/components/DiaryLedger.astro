@@ -56,7 +56,7 @@ const weekdayOf = (date: Date) => beijingWeekday(date);
         {moodInfo(entry.data.mood, entry.data.moodKey) ? (
           <MoodBadge mood={entry.data.mood} moodKey={entry.data.moodKey} size="sm" />
         ) : (
-          <span class="entry-no-mood">心情未知</span>
+          <span class="entry-no-mood">未记心情</span>
         )}
         {entry.data.sample && <span class="sample-stamp">示例</span>}
       </div>

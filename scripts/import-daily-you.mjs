@@ -27,6 +27,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import sharp from 'sharp';
 import { encodeAll } from './lib/vault.mjs';
+import { splitMood } from './lib/mood-line.mjs';
 
 const root = process.cwd();
 const args = process.argv.slice(2);
@@ -59,8 +60,6 @@ const outAssetDir = path.join(root, 'public/diary');
 const IMAGE_MAX = 1600;
 const IMAGE_QUALITY = 78;
 
-/** 匹配 Daily You 的心情 emoji（含 ☺️、ZWJ 组合 emoji 与肤色修饰符） */
-const MOOD_RE = /^(?<mood>\u263a\ufe0f?|(?:\p{Emoji_Presentation}|\p{Emoji_Modifier_Base}|\p{Emoji_Modifier}|\u200d|\ufe0f)+)\s*/u;
 /** 本地化日期行：2026年10月25日星期日 / 2026-10-25 / 2026/10/25 */
 const DATE_LINE_RE = /^(?:\d{4}年\d{1,2}月\d{1,2}日.*|\d{4}[-/.]\d{1,2}[-/.]\d{1,2}.*)$/u;
 /** 开头的附件引用行：![alt](Images/x.jpg) / [name](audio/x.m4a) */
@@ -104,12 +103,6 @@ function resolveInside(base, rel) {
     throw new Error(`附件路径越界: ${rel}`);
   }
   return target;
-}
-
-function splitMood(line) {
-  const m = line.match(MOOD_RE);
-  if (!m) return { mood: undefined, rest: line };
-  return { mood: m.groups.mood, rest: line.slice(m[0].length) };
 }
 
 /** 只保护链接目标，正文与 alt 里的敏感词照常涂黑 */
