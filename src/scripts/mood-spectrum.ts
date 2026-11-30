@@ -665,19 +665,27 @@ function stopLoop(setup: SpectrumSetup): void {
 /* ------------------------------------------------------------------ 尺寸 */
 
 function resizeCanvases(setup: SpectrumSetup): void {
-  const rect = setup.field.getBoundingClientRect();
-  if (rect.width === 0 || rect.height === 0) return;
+  // clientWidth/clientHeight 是布局尺寸，不受页面切换时的 transform / scale 影响。
+  // getBoundingClientRect 会把过渡动画里的缩放算进去，量到的可能是 0.6 倍高；
+  // 一旦把那种数字写成 canvas 的内联像素，就再也改不回来了 —— 线会跑到框外。
+  const w = setup.field.clientWidth;
+  const h = setup.field.clientHeight;
+  if (!w || !h) return;
+
   const dpr = Math.min(MAX_DPR, window.devicePixelRatio || 1);
-  setup.w = rect.width;
-  setup.h = rect.height;
+  if (w === setup.w && h === setup.h && dpr === setup.dpr) return;
+
+  setup.w = w;
+  setup.h = h;
   setup.dpr = dpr;
   setup.dark = document.documentElement.dataset.theme === 'dark';
 
   for (const canvas of [setup.curve, setup.trail]) {
-    canvas.width = Math.round(rect.width * dpr);
-    canvas.height = Math.round(rect.height * dpr);
-    canvas.style.width = `${rect.width}px`;
-    canvas.style.height = `${rect.height}px`;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    // 显示尺寸交给 CSS 的 width/height:100%，这里不写死像素
+    canvas.style.removeProperty('width');
+    canvas.style.removeProperty('height');
   }
   setup.curveCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
   setup.trailCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -792,6 +800,14 @@ function initSpectrum(): void {
 
     declutter(root);
     resizeCanvases(setup);
+
+    // 从书架返回时，这块区域可能在页面切换动画里还没落定：
+    // 用 ResizeObserver 盯着真实布局尺寸，落定后再量一次，曲线就不会错位。
+    if (typeof ResizeObserver !== 'undefined') {
+      const sizeObserver = new ResizeObserver(() => resizeCanvases(setup));
+      sizeObserver.observe(field);
+      cleanups.push(() => sizeObserver.disconnect());
+    }
 
     if (reduceMotion.matches) {
       const word = now.querySelector<HTMLElement>('.spectrum-now-word');
