@@ -14,7 +14,6 @@ function initRecall() {
   const corner = front.querySelector<HTMLButtonElement>('.corner')!;
   const line = memory.querySelector<HTMLElement>('.line')!;
   const next = memory.querySelector<HTMLButtonElement>('[data-next]')!;
-  const back = memory.querySelector<HTMLButtonElement>('[data-back]')!;
   const time = memory.querySelector('time')!;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const controller = new AbortController();
@@ -30,9 +29,11 @@ function initRecall() {
   function prepare(note: Note = pick(notes, recent, dayNow())) {
     current = note;
     line.textContent = current.text;
+    line.classList.toggle('short', current.text.length <= 10);
     const date = new Date(current.day * 86400000).toISOString().slice(0, 10);
     time.dateTime = date;
-    time.textContent = `${dayNow() - current.day} 天前的我 · ${date.replaceAll('-', '.')}`;
+    time.children[0].textContent = `${dayNow() - current.day} 天前的我`;
+    time.children[1].textContent = date.replaceAll('-', '.');
     memory.querySelector('a')!.href = current.href;
   }
   prepare();
@@ -43,7 +44,6 @@ function initRecall() {
   under.classList.add('under');
   under.classList.remove('memory');
   under.querySelector('[data-next]')!.removeAttribute('data-next');
-  under.querySelector('[data-back]')!.removeAttribute('data-back');
   under.querySelector('a')!.replaceWith(document.createTextNode('回到那一天 →'));
   memory.before(under);
   let busy = false;
@@ -62,7 +62,11 @@ function initRecall() {
       sheet.style.setProperty('--peel-corner', getComputedStyle(corner, '::after').transform);
     }
     const upcoming: Note | undefined = sheet === memory ? pick(notes, recent, dayNow()) : undefined;
-    if (upcoming) under.querySelector('.line')!.textContent = upcoming.text;
+    if (upcoming) {
+      const underneath = under.querySelector('.line')!;
+      underneath.textContent = upcoming.text;
+      underneath.classList.toggle('short', upcoming.text.length <= 10);
+    }
     front.inert = memory.inert = true;
     sheet.classList.add('falling');
     memory.classList.remove('ready');
@@ -126,15 +130,6 @@ function initRecall() {
   }
   corner.onclick = () => void peel(front, true);
   next.onclick = () => void peel(memory, true);
-  back.onclick = () => {
-    if (busy) return;
-    stack.classList.remove('showing');
-    memory.inert = true;
-    memory.classList.remove('ready');
-    front.inert = false;
-    prepare();
-    corner.focus({ preventScroll: true });
-  };
   front.addEventListener(
     'click',
     () => {

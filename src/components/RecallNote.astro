@@ -20,15 +20,10 @@ const notes = [...entries.slice(1), ...moments].flatMap(entry => {
     <button type="button" class="corner" hidden aria-label="揭开便笺，偶然想起" title="揭开便笺"></button>
   </div>
   <div class="sheet memory" hidden inert data-pagefind-ignore>
-    <header>偶 然 想 起</header>
-    <svg width="106" height="50" viewBox="0 0 170 86" aria-hidden="true">
-      <circle cx="84" cy="48" r="29" fill="#d88a58" opacity=".78" />
-      <path fill="currentColor" d="M15 38q15 -5 27 5Q45 31 62 28 48 35 43 49 32 39 15 38M66 31q11 -3 17 3 3 -8 14 -9 -10 4 -13 13Q79 33 66 31M111 15q8 -1 11 3 4 -5 10 -5l-10 9Z" />
-    </svg>
+    <header>偶然想起</header>
     <p class="line" tabindex="-1"></p>
-    <time></time>
+    <time><span></span><span></span></time>
     <div class="choices">
-      <button type="button" data-back>回到最近</button>
       <button type="button" data-next>再想起一件事</button>
       <a>回到那一天 →</a>
     </div>
@@ -63,10 +58,13 @@ const notes = [...entries.slice(1), ...moments].flatMap(entry => {
   .corner:is(:hover,:focus-visible)::after{transform:scale(.94)}
   .memory,.under {text-align:center;align-items:center;padding:1.42rem .84rem .7rem;transform:rotate(1.1deg) translate(4px,4px);background-color:color-mix(in srgb,var(--card),#b69354 9%);justify-content:space-between}
   .memory::before,.under::before{rotate:4deg;left:36%}
-  header{color:var(--brass);font-size:.73rem;letter-spacing:.15em}
-  .line{font:1rem/1.8 var(--font-display);text-wrap:balance;overflow-wrap:anywhere;margin:.45rem 0;min-height:5.4em;display:grid;align-content:center;outline:none}
-  @media(max-width:340px){.line{font-size:.9rem;min-height:7.2em}}
-  time{font: .66rem/1.6 var(--font-mono);color:var(--muted);opacity:0;transition:opacity 1.1s}
+  .memory,.under{min-height:17.375rem;padding:1.625rem 1rem .625rem}
+  header{color:var(--brass);font-size:.75rem;letter-spacing:.38em;padding-left:.38em}
+  .line{flex:1;width:100%;font:1.125rem/1.72 var(--font-display);text-wrap:balance;overflow-wrap:anywhere;margin:0;display:grid;align-content:center;outline:none}
+  .line.short{font-size:1.4375rem}
+  @media(max-width:680px){.line{font-size:1.0625rem}}
+  time{display:grid;gap:4px;font:.69rem/1.25 var(--font-mono);color:var(--muted);opacity:0;transition:opacity 1.1s}
+  time span:first-child{font:.75rem/1.5 var(--font-display);color:var(--ink)}
   .choices{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;width:100%;gap:.3rem;border-top:1px dotted var(--rule);margin-top:.7rem;font-size:.69rem;color:var(--ink-soft);opacity:0;transition:opacity .8s .3s}
   .choices > *{padding:.65rem 0}
   .choices a,.choices button:hover{color:var(--cyan)}
