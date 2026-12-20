@@ -58,6 +58,8 @@ const diary = defineCollection({
     sealedId: z.string().optional(),
     /** 是否有加密附图：列表页据此显示占位图（数量本身不公开） */
     hasEncryptedImages: z.boolean().default(false),
+    /** 公开日记也可单独退出首页「偶然想起」 */
+    recall: z.boolean().default(true),
     /** 测试 / 演示内容：页面上会明确打上“示例”标记 */
     sample: z.boolean().default(false),
   }).superRefine((data, ctx) => {

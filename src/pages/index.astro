@@ -5,6 +5,7 @@ import MoodBadge from '../components/MoodBadge.astro';
 import MoodSpectrum from '../components/MoodSpectrum.astro';
 import DayWatch from '../components/DayWatch.astro';
 import LiveInfinity from '../components/LiveInfinity.astro';
+import RecallNote from '../components/RecallNote.astro';
 import { moodInfo } from '../lib/mood';
 import { siteConfig, withBase } from '../config';
 import { beijingDateDot, beijingIso, beijingMonthDay, beijingTime } from '../lib/date';
@@ -123,7 +124,7 @@ const nowMood = latestDiary ? moodInfo(latestDiary.data.mood, latestDiary.data.m
         </div>
       </div>
 
-      <aside class="now-card" aria-label="最近的迹忆" data-reveal>
+      <RecallNote entries={diary}>
         <div class="now-head">
           <span>最近 / LATEST</span>
           {latestDiary && (
@@ -142,7 +143,7 @@ const nowMood = latestDiary ? moodInfo(latestDiary.data.mood, latestDiary.data.m
                   {latestDiary.data.sample && <span class="sample-stamp">示例</span>}
                 </div>
               )}
-              <p class="now-text">{plainText(latestDiary.body).slice(0, 120)}{plainText(latestDiary.body).length > 120 ? '…' : ''}</p>
+              <p class="now-text">{latestDiary.data.locked ? '这一页已封存。' : /redact/i.test(latestDiary.body ?? '') ? '这一页有些人或事，我涂黑了。' : plainText(latestDiary.body).slice(0, 120) + (plainText(latestDiary.body).length > 120 ? '…' : '')}</p>
               <div class="now-foot">
                 <span class="now-caption">{nowMood ? `当时的心情：${nowMood.label}` : '未记心情'}</span>
                 <a class="text-link" href={withBase(`/diary/${latestDiary.id}/`)}>读这一页 <span aria-hidden="true">→</span></a>
@@ -158,7 +159,7 @@ const nowMood = latestDiary ? moodInfo(latestDiary.data.mood, latestDiary.data.m
             </>
           )
         }
-      </aside>
+      </RecallNote>
     </section>
 
     <section class="index-section" aria-labelledby="index-title">
