@@ -1,8 +1,8 @@
-// 暗房模型（infinity.glb，约 4.9MB）的下载状态机：空闲预取、Range 断点续传、Cache Storage 持久化。
+// 暗房模型（infinity.glb）的下载状态机：空闲预取、Range 断点续传、Cache Storage 持久化。
 // 全站共享一份实例（挂在 globalThis 上，即使打包成两个 chunk 也只跑一次）；
 // 进暗房时前台 awaitDarkroomModel() 复用同一份已下载的字节，不会重复下载。
 
-const MODEL_VERSION = 'v2';
+const MODEL_VERSION = 'v4';
 const MODEL_PATH = `${import.meta.env.BASE_URL}models/infinity.glb`;
 const CACHE_NAME = `moxo-darkroom-${MODEL_VERSION}`;
 
@@ -117,7 +117,7 @@ function cacheAvailable(): boolean {
   return typeof caches !== 'undefined';
 }
 
-// 只判断命中与否：后台预取不该为了检查缓存而把 4.9MB 读进内存
+// 只判断命中与否：后台预取不该为了检查缓存而把整个模型读进内存
 async function hasCachedModel(): Promise<boolean> {
   if (!cacheAvailable()) return false;
   try {
@@ -142,7 +142,7 @@ async function writeCache(buffer: ArrayBuffer): Promise<void> {
   try {
     const cache = await caches.open(CACHE_NAME);
     await cache.put(cacheKey(), new Response(buffer, { headers: { 'Content-Type': 'model/gltf-binary' } }));
-    // 换模型后旧版本键要清掉，不然 4.9MB 的孤儿文件会一直占着配额
+    // 换模型后清掉旧版本，避免重复占用配额
     const stale = (await caches.keys()).filter((name) => name.startsWith('moxo-darkroom-') && name !== CACHE_NAME);
     await Promise.all(stale.map((name) => caches.delete(name)));
   } catch {
@@ -222,7 +222,7 @@ async function attempt(s: DarkroomState): Promise<void> {
   if (dl.received > 0) headers.Range = `bytes=${dl.received}-`;
 
   try {
-    const response = await fetch(MODEL_PATH, { headers, signal: controller.signal });
+    const response = await fetch(cacheKey(), { headers, signal: controller.signal });
 
     // 416：已收字节数等于或超过文件长度，说明上一次其实下完了，丢弃重来最稳
     if (response.status === 416) {
