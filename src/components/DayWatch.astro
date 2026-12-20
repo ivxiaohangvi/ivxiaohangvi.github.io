@@ -1,0 +1,134 @@
+---
+import '../styles/voyage.css';
+import type { CollectionEntry } from 'astro:content';
+import { withBase } from '../config';
+import { beijingDateDot, beijingIso, beijingParts, beijingTime } from '../lib/date';
+import {
+  createWatchRandom,
+  getWatchPeriod,
+  selectWatchEntry,
+  type WatchEntry,
+} from '../lib/day-watch';
+import { plainText } from '../lib/diary-list';
+
+interface Props {
+  entries: CollectionEntry<'diary'>[];
+}
+
+const { entries } = Astro.props;
+
+// 日记里用方块字做过遮蔽，这类句子不适合作为首页引文；贴纸则只删字形、保留正文。
+const REDACTED_GLYPH = /[\u2588\u2593\u2592\u2591\u2589\u258a\u258b\u258c\u258d\u258e\u258f]/u;
+const STICKER_GLYPH =
+  /[\u{1f000}-\u{1faff}\u{1f1e6}-\u{1f1ff}\u{fe0f}\u{200d}\u{20e3}\u{fffd}]/gu;
+
+function makeQuote(markdown = ''): string {
+  const source = plainText(markdown);
+  if (REDACTED_GLYPH.test(source)) return '';
+  const body = source
+    .replace(STICKER_GLYPH, ' ')
+    .replace(/\.{3,}/gu, '…')
+    .replace(/\s+/gu, ' ')
+    .trim();
+  // 太短的残句撑不起这一段；宁可换到稍远的一篇，也不交出一句没头没尾的话。
+  if (body.length < 10) return '';
+
+  const limit = 54;
+  let excerpt = body.slice(0, limit);
+  let more = body.length > limit;
+  if (more) {
+    const lastStop = Math.max(
+      excerpt.lastIndexOf('。'),
+      excerpt.lastIndexOf('！'),
+      excerpt.lastIndexOf('？'),
+      excerpt.lastIndexOf('；'),
+    );
+    if (lastStop >= 20) {
+      excerpt = excerpt.slice(0, lastStop + 1);
+      more = false;
+    }
+  }
+  if (more) excerpt = excerpt.replace(/[\s.,，。、；;：:！!？?…]+$/u, '');
+  excerpt = excerpt.replace(/[“"'‘「『]+$/, '').trim();
+  const wrapped = !/^[“"‘'「『]/.test(excerpt);
+  return `${wrapped ? '“' : ''}${excerpt}${more ? '…' : ''}${wrapped ? '”' : ''}`;
+}
+
+// 只公开可读、时刻明确的迹忆；locked 正文绝不进入浏览器数据。
+const watchEntries: WatchEntry[] = entries
+  .filter((entry) => entry.data.timeKnown && !entry.data.locked)
+  .map((entry) => ({
+    id: entry.id,
+    minutes: (() => {
+      const parts = beijingParts(entry.data.date);
+      return Number(parts.hour) * 60 + Number(parts.minute);
+    })(),
+    href: withBase(`/diary/${entry.id}/`),
+    iso: beijingIso(entry.data.date),
+    dateLabel: `${beijingDateDot(entry.data.date)} ${beijingTime(entry.data.date)}`,
+    quote: makeQuote(entry.body),
+  }))
+  .filter((entry) => entry.quote.length > 0);
+
+const now = new Date();
+const nowParts = beijingParts(now);
+const nowMinutes = Number(nowParts.hour) * 60 + Number(nowParts.minute);
+const nowPeriod = getWatchPeriod(nowMinutes);
+const dayKey = `${nowParts.year}-${nowParts.month}-${nowParts.day}`;
+const initial = selectWatchEntry(
+  watchEntries,
+  nowMinutes,
+  createWatchRandom(`${dayKey}:${nowPeriod.id}:${Math.floor(nowMinutes / 30)}`),
+);
+// 日记正文可能含 </script>；JSON 中的 < 必须转义，避免提前关闭数据块。
+const serializedEntries = JSON.stringify(watchEntries)
+  .replace(/</g, '\\u003c')
+  .replace(/\u2028/g, '\\u2028')
+  .replace(/\u2029/g, '\\u2029');
+---
+
+{
+  initial && (
+    <section class="day-watch" data-day-watch aria-labelledby="day-watch-title">
+      <header>
+        <div class="v-label"><span>03</span><h2 id="day-watch-title">夜航</h2></div>
+        <span lang="en">NIGHT VOYAGE</span>
+      </header>
+      <div class="sea" aria-hidden="true">
+        <canvas></canvas>
+        <svg class="v-boat" viewBox="0 0 96 85" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round" fill="none">
+          <path d="M46 4V70M44 9L14 67M48 12L84 65M46 17L45 9L56 11L46 14"/>
+          <path d="M43 15Q36 39 17 62L42 59Z" fill="currentColor" opacity=".78"/>
+          <path d="M50 18 Q72 41 78 61 Q63 56 50 59Z" fill="currentColor" fill-opacity=".16"/>
+          <path d="M49 62L80 64M27 69L32 63H42L44 69M7 67Q41 73 90 65L77 74Q47 78 18 74Z" fill="currentColor"/>
+          <path d="M16 71Q42 74 82 69" stroke="var(--paper)" stroke-width=".75"/>
+          <g class="v-light" fill="#ffc26b" stroke="none">
+            <circle cx="36" cy="65" r="10" opacity=".15"/>
+            <circle cx="36" cy="65" r="5" opacity=".3"/>
+            <circle cx="36" cy="65" r="2.2" fill="#ffe1a3"/>
+          </g>
+        </svg>
+      </div>
+      <div class="v-main">
+        <div class="v-now">
+          <time data-watch-clock datetime={now.toISOString()}>{nowParts.hour}:{nowParts.minute}</time>
+          <small>此时此刻</small>
+        </div>
+        <div class="v-copy">
+          <p data-watch-quote aria-live="polite">{initial.entry.quote}</p>
+          <div class="v-foot">
+            <time data-watch-time datetime={initial.entry.iso}>{initial.entry.dateLabel}</time>
+            <div class="v-controls">
+              <button type="button" data-watch-next hidden>换一页</button>
+              <a data-watch-link href={initial.entry.href}>读这一页 ↗</a>
+            </div>
+          </div>
+        </div>
+      </div>
+      <script type="application/json" data-watch-entries set:html={serializedEntries}></script>
+    </section>
+  )
+}
+<script>
+  import '../scripts/day-watch';
+</script>

@@ -3,6 +3,7 @@ import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import MoodBadge from '../components/MoodBadge.astro';
 import MoodSpectrum from '../components/MoodSpectrum.astro';
+import DayWatch from '../components/DayWatch.astro';
 import LiveInfinity from '../components/LiveInfinity.astro';
 import { moodInfo } from '../lib/mood';
 import { siteConfig, withBase } from '../config';
@@ -95,24 +96,6 @@ const rows = [
 const moodDiary = diary.filter((entry) => Boolean(moodInfo(entry.data.mood, entry.data.moodKey)));
 const allSample = diary.length > 0 && diary.every((entry) => entry.data.sample);
 const nowMood = latestDiary ? moodInfo(latestDiary.data.mood, latestDiary.data.moodKey) : null;
-// 夜航：优先挑「夜里写的」迹忆，按北京时间每 6 小时换一次
-const nightHour = (date: Date) => Number(beijingTime(date).slice(0, 2));
-const nightCandidates = diary.filter(
-  (entry) => entry.data.timeKnown && (nightHour(entry.data.date) >= 22 || nightHour(entry.data.date) < 5),
-);
-const nightIsLate = nightCandidates.length > 0;
-const nightPool = nightIsLate ? nightCandidates : diary;
-const nightPick = nightPool.length > 0 ? nightPool[Math.floor(Date.now() / 21_600_000) % nightPool.length] : undefined;
-// 引文取正文里第一行像人话的（跳过 "be" 这种零碎行与图片语法）
-const nightLines = (nightPick?.body ?? '')
-  .split(/\r?\n/)
-  .map((line) => plainText(line))
-  .filter((line) => line.length >= 6);
-const nightBody = nightLines.join(' ');
-const nightExcerpt = nightBody.slice(0, 96).replace(/[“"'‘「『]+$/, '');
-const nightMore = nightBody.length > 96;
-// 原文自己带引号时就不再套一层
-const nightWrap = !/^[“"‘'「『]/.test(nightExcerpt);
 ---
 <BaseLayout>
   <div class="home wrap">
@@ -221,61 +204,6 @@ const nightWrap = !/^[“"‘'「『]/.test(nightExcerpt);
       )
     }
 
-    {
-      nightPick && (
-        <section class="night-section" aria-labelledby="night-title">
-          <div class="night-scene" aria-hidden="true">
-            <svg class="night-route" viewBox="0 0 560 380" fill="none">
-              <path
-                class="night-route-line"
-                d="M32 330C118 330 152 270 210 244C278 214 292 138 370 126C426 117 470 78 522 48"
-                stroke="currentColor"
-                stroke-width="1.1"
-                stroke-dasharray="2 8"
-                stroke-linecap="round"
-              />
-              <circle cx="32" cy="330" r="3" fill="currentColor" />
-              <circle cx="522" cy="48" r="2.2" fill="currentColor" />
-              <g class="night-plane" opacity="0" aria-hidden="true">
-                <circle r="6.5" fill="#e8b96a" opacity="0.18" />
-                <circle r="2.4" fill="#e8b96a" />
-              </g>
-            </svg>
-            <span class="night-moon"></span>
-            <span class="night-star star-1"></span>
-            <span class="night-star star-2"></span>
-            <span class="night-star star-3"></span>
-            <span class="night-star star-4"></span>
-            <span class="night-star star-5"></span>
-            <span class="night-scene-label">NIGHT FLIGHT / BJT</span>
-            <svg class="night-sea" viewBox="0 0 600 120" preserveAspectRatio="none" fill="none">
-              <path
-                d="M0 66C68 48 124 48 192 66S316 84 384 66 508 48 600 66"
-                stroke="currentColor"
-                stroke-width="1"
-              />
-              <path
-                d="M0 84C68 66 124 66 192 84S316 102 384 84 508 66 600 84"
-                stroke="currentColor"
-                stroke-width="1"
-                opacity=".45"
-              />
-            </svg>
-          </div>
-          <div class="night-copy" data-reveal>
-            <p class="section-no">03 / NIGHT FLIGHT</p>
-            <h2 id="night-title">夜航</h2>
-            <p class="night-excerpt">{nightWrap ? '“' : ''}{nightExcerpt}{nightMore ? '…' : ''}{nightWrap ? '”' : ''}</p>
-            <p class="night-meta">
-              <time datetime={beijingIso(nightPick.data.date)}>{stamped(nightPick.data.date, nightPick.data.timeKnown)}</time>
-              <span>{nightIsLate ? '夜里写的 · 每 6 小时换一句' : '迹忆里的一句 · 每 6 小时换一句'}</span>
-            </p>
-            <a class="text-link night-link" href={withBase(`/diary/${nightPick.id}/`)}>
-              读这一页 <span aria-hidden="true">→</span>
-            </a>
-          </div>
-        </section>
-      )
-    }
+    <DayWatch entries={diary} />
   </div>
 </BaseLayout>

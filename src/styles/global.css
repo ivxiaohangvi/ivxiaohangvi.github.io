@@ -1,7 +1,7 @@
 /* ==========================================================================
    m∞ 字标（站点名 moxo）— 纸、蓝晒、黄铜
    1 令牌 · 2 基础 · 3 页头 · 4 页脚 · 5 首页 · 6 索引 · 7 心情光谱
-   8 暗房入口 · 9 页头/空状态 · 10 日记 · 11 日记内页 · 12 正文
+   8 夜航（DayWatch 组件） · 9 页头/空状态 · 10 日记 · 11 日记内页 · 12 正文
    13 动态 · 14 摄影 · 15 工具 · 16 关于 · 17 搜索 · 18 文章/标签
    19 404 · 20 ∞ 暗房 · 21 评论/转场 · 22 响应式 · 23 减少动态
    24 滚动：页边索引 · 25 动态指针 · 26 日记灯箱 · 27 封存日记
@@ -1330,169 +1330,6 @@ body.is-bare .grain {
     stroke-dashoffset: -970;
     opacity: 0;
   }
-}
-
-/* 8 · 夜航 --------------------------------------------------------------- */
-.night-section {
-  display: grid;
-  grid-template-columns: 1.15fr 0.85fr;
-  margin-top: var(--section-gap);
-  border-top: 1px solid var(--ink);
-  border-bottom: 1px solid var(--ink);
-  background: color-mix(in srgb, var(--card) 62%, transparent);
-}
-
-.night-scene {
-  position: relative;
-  min-height: 25rem;
-  overflow: hidden;
-  isolation: isolate;
-  border-right: 1px solid var(--ink);
-  background:
-    radial-gradient(ellipse at 70% 18%, rgba(196, 154, 92, 0.16), transparent 46%),
-    linear-gradient(158deg, #0b1a1e 0%, #071114 68%, #0a1719 100%);
-}
-
-.night-scene::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background-image:
-    radial-gradient(1px 1px at 14% 28%, rgba(232, 228, 217, 0.8), transparent),
-    radial-gradient(1px 1px at 37% 14%, rgba(232, 228, 217, 0.55), transparent),
-    radial-gradient(1px 1px at 58% 34%, rgba(232, 228, 217, 0.7), transparent),
-    radial-gradient(1px 1px at 76% 12%, rgba(232, 228, 217, 0.45), transparent),
-    radial-gradient(1px 1px at 88% 62%, rgba(232, 228, 217, 0.6), transparent),
-    radial-gradient(1px 1px at 24% 72%, rgba(232, 228, 217, 0.38), transparent);
-}
-
-.night-scene::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  box-shadow: inset 0 0 90px rgba(0, 0, 0, 0.5);
-}
-
-.night-route {
-  position: absolute;
-  top: 8%;
-  left: 6%;
-  z-index: 1;
-  width: 88%;
-  height: 80%;
-  color: #c49a5c;
-  opacity: 0.82;
-}
-
-.night-moon {
-  position: absolute;
-  top: 14%;
-  right: 15%;
-  z-index: 1;
-  width: clamp(4rem, 8vw, 7rem);
-  aspect-ratio: 1;
-  border: 1px solid rgba(232, 228, 217, 0.4);
-  border-radius: 50%;
-  box-shadow:
-    inset -12px -10px 0 rgba(232, 228, 217, 0.05),
-    0 0 55px rgba(232, 228, 217, 0.08);
-}
-
-.night-moon::after {
-  content: '';
-  position: absolute;
-  inset: 22%;
-  border: 1px solid rgba(196, 154, 92, 0.24);
-  border-radius: 50%;
-}
-
-.night-star {
-  position: absolute;
-  z-index: 1;
-  width: 2px;
-  height: 2px;
-  border-radius: 50%;
-  background: #e8e4d9;
-  box-shadow: 0 0 6px rgba(232, 228, 217, 0.55);
-}
-
-.star-1 { top: 24%; left: 16%; opacity: 0.9; }
-.star-2 { top: 62%; left: 28%; opacity: 0.5; transform: scale(0.7); }
-.star-3 { top: 18%; left: 46%; opacity: 0.7; }
-.star-4 { top: 52%; left: 63%; opacity: 0.45; transform: scale(0.8); }
-.star-5 { top: 34%; left: 82%; opacity: 0.75; transform: scale(0.6); }
-
-.night-sea {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  z-index: 1;
-  width: 100%;
-  height: 27%;
-  color: #3d7d83;
-  opacity: 0.48;
-}
-
-.night-scene-label {
-  position: absolute;
-  bottom: 1.3rem;
-  left: 1.5rem;
-  z-index: 2;
-  font-family: var(--font-mono);
-  font-size: 0.53rem;
-  letter-spacing: 0.2em;
-  color: #c49a5c;
-}
-
-.night-copy {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  padding: clamp(2rem, 4.5vw, 3.8rem);
-}
-
-.night-copy .section-no {
-  margin-bottom: 0.9rem;
-}
-
-.night-copy h2 {
-  margin: 0 0 1rem;
-  font-size: clamp(2.9rem, 6vw, 4.4rem);
-  line-height: 0.95;
-  letter-spacing: -0.035em;
-}
-
-.night-excerpt {
-  max-width: 26em;
-  margin: 0 0 1.5rem;
-  font-family: var(--font-display);
-  font-size: clamp(1rem, 1.6vw, 1.12rem);
-  line-height: 2;
-  color: var(--ink-soft);
-}
-
-.night-meta {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  margin: 0 0 1.5rem;
-  padding-top: 0.85rem;
-  border-top: 1px dotted var(--rule);
-  font-family: var(--font-mono);
-  font-size: 0.6rem;
-  letter-spacing: 0.07em;
-  color: var(--muted);
-}
-
-.night-meta time {
-  font-variant-numeric: tabular-nums;
-  color: var(--ink-soft);
-}
-
-.night-link {
-  align-self: flex-start;
 }
 
 /* 9 · 页头与空状态 -------------------------------------------------------- */
@@ -4865,20 +4702,6 @@ html.theme-wiping *::after {
     margin-top: 0;
   }
 
-  .night-section {
-    grid-template-columns: 1fr;
-  }
-
-  .night-scene {
-    min-height: 22rem;
-    border-right: 0;
-    border-bottom: 1px solid var(--ink);
-  }
-
-  .night-copy {
-    max-width: 42rem;
-  }
-
   .footer-grid {
     grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.5fr) minmax(0, 0.9fr);
   }
@@ -5250,14 +5073,6 @@ html.theme-wiping *::after {
 
   .index-desc {
     font-size: 0.72rem;
-  }
-
-  .night-scene {
-    min-height: 18rem;
-  }
-
-  .night-copy {
-    padding: 1.6rem 1.2rem 1.8rem;
   }
 
   .page-head-line {
@@ -6439,4 +6254,3 @@ body.is-voiding::after {
     padding: 0.42rem 0.6rem;
   }
 }
-
