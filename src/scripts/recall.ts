@@ -27,8 +27,8 @@ function initRecall() {
     /* Private browsing may disable storage. */
   }
   let current: Note;
-  function prepare() {
-    current = pick(notes, recent, dayNow());
+  function prepare(note: Note = pick(notes, recent, dayNow())) {
+    current = note;
     line.textContent = current.text;
     const date = new Date(current.day * 86400000).toISOString().slice(0, 10);
     time.dateTime = date;
@@ -38,41 +38,37 @@ function initRecall() {
   prepare();
   memory.hidden = corner.hidden = false;
   next.hidden = notes.length < 2;
+  // Permanent backing: inserting a second shadow or translucent tape on click causes a flash.
+  const under = memory.cloneNode(true) as HTMLElement;
+  under.classList.add('under');
+  under.classList.remove('memory');
+  under.querySelector('[data-next]')!.removeAttribute('data-next');
+  under.querySelector('[data-back]')!.removeAttribute('data-back');
+  under.querySelector('a')!.replaceWith(document.createTextNode('回到那一天 →'));
+  memory.before(under);
   let busy = false;
   let automatic = true;
   let reveal = 0;
-  let layer: HTMLElement | undefined;
-
-  // Animate a temporary copy in a clipped viewport so the falling paper never adds scrollbars.
+  // Move the actual top sheet. Never replace the visible paper on pointer-down.
   async function peel(sheet: HTMLElement, manual: boolean) {
     if (busy) return;
     busy = true;
     automatic = false;
     clearInterval(timer);
     observer.disconnect();
-    const copy = sheet.cloneNode(true) as HTMLElement;
-    copy.classList.add('falling');
-    copy.inert = true;
     const bounds = stack!.getBoundingClientRect();
-    layer = document.createElement('div');
-    layer.style.cssText = 'position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:30';
-    Object.assign(copy.style, {
-      top: `${bounds.top}px`,
-      left: `${bounds.left}px`,
-      width: `${bounds.width}px`,
-      height: `${bounds.height}px`,
-      bottom: 'auto',
-      right: 'auto',
-    });
-    layer.append(copy);
-    document.body.append(layer);
+    const initialTransform = getComputedStyle(sheet).transform;
+    if (sheet === front) {
+      sheet.style.setProperty('--peel-corner', getComputedStyle(corner, '::after').transform);
+    }
+    const upcoming: Note | undefined = sheet === memory ? pick(notes, recent, dayNow()) : undefined;
+    if (upcoming) under.querySelector('.line')!.textContent = upcoming.text;
     front.inert = memory.inert = true;
-    if (sheet === memory) prepare();
+    sheet.classList.add('falling');
     memory.classList.remove('ready');
-    stack!.classList.add('showing');
     const drop = innerHeight - bounds.top + bounds.height;
     const frames = [
-      { offset: 0, transform: getComputedStyle(copy).transform },
+      { offset: 0, transform: initialTransform },
       {
         offset: 0.21,
         transform: 'perspective(680px) rotateY(7deg) rotate(-3deg)',
@@ -97,7 +93,7 @@ function initRecall() {
         transform: `translate(8%,${drop}px) perspective(680px) rotateX(-26deg) rotate(19deg)`,
       },
     ];
-    const animation = copy.animate(reduced.matches ? [{ opacity: 1 }, { opacity: 0 }] : frames, {
+    const animation = sheet.animate(reduced.matches ? [{ opacity: 1 }, { opacity: 0 }] : frames, {
       duration: reduced.matches ? 180 : sheet === front ? 2800 : 1450,
       fill: 'forwards',
     });
@@ -105,7 +101,12 @@ function initRecall() {
     signal.addEventListener('abort', cancel, { once: true });
     await animation.finished.catch(() => {});
     signal.removeEventListener('abort', cancel);
-    layer.remove();
+    if (sheet === front) stack!.classList.add('showing');
+    memory.classList.remove('ready');
+    if (upcoming) prepare(upcoming);
+    sheet.classList.remove('falling');
+    sheet.style.removeProperty('--peel-corner');
+    animation.cancel();
     if (signal.aborted) return;
     recent = [current.href, ...recent.filter((h) => h !== current.href)].slice(0, 8);
     try {
@@ -179,7 +180,6 @@ function initRecall() {
       observer.disconnect();
       clearInterval(timer);
       clearTimeout(reveal);
-      layer?.remove();
     },
     { once: true },
   );

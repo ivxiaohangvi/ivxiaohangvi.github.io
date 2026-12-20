@@ -56,10 +56,10 @@ const notes = entries.slice(1).flatMap(entry => {
   .latest :global(.now-text){margin-bottom:1rem;overflow-wrap:anywhere}
   button{background:none;border:0;padding:0;cursor:pointer}
   .corner {position:absolute;right:0;bottom:0;width:40px;height:40px}
-  .corner::after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,transparent 47%,#6c512933 49%,var(--paper-deep) 51%,var(--paper) 80%);transform-origin:right bottom;transform:scale(.58);transition:transform .35s}
+  .corner::after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,transparent 47%,#6c512933 49%,var(--paper-deep) 51%,var(--paper) 80%);transform-origin:right bottom;transform:var(--peel-corner,scale(.58));transition:transform .35s}
   .corner:is(:hover,:focus-visible)::after{transform:scale(.94)}
-  .memory {text-align:center;align-items:center;padding:1.42rem .84rem .7rem;transform:rotate(1.1deg) translate(4px,4px);background-color:color-mix(in srgb,var(--card),#b69354 9%);justify-content:space-between}
-  .memory::before{rotate:4deg;left:36%}
+  .memory,.under {text-align:center;align-items:center;padding:1.42rem .84rem .7rem;transform:rotate(1.1deg) translate(4px,4px);background-color:color-mix(in srgb,var(--card),#b69354 9%);justify-content:space-between}
+  .memory::before,.under::before{rotate:4deg;left:36%}
   header{color:var(--brass);font-size:.73rem;letter-spacing:.15em}
   .line{font:1rem/1.8 var(--font-display);text-wrap:balance;overflow-wrap:anywhere;margin:.45rem 0;min-height:5.4em;display:grid;align-content:center;outline:none}
   @media(max-width:340px){.line{font-size:.9rem;min-height:7.2em}}
@@ -67,11 +67,15 @@ const notes = entries.slice(1).flatMap(entry => {
   .choices{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;width:100%;gap:.3rem;border-top:1px dotted var(--rule);margin-top:.7rem;font-size:.69rem;color:var(--ink-soft);opacity:0;transition:opacity .8s .3s}
   .choices > *{padding:.65rem 0}
   .choices a,.choices button:hover{color:var(--cyan)}
-  .ready :is(time,.choices){opacity:1}
-  .memory:not(.ready) .choices {visibility:hidden}
+  :is(.ready,.falling) :is(time,.choices){opacity:1}
+  .memory:not(.ready,.falling) .choices {visibility:hidden}
   .stack.showing .latest{visibility:hidden}
-  .stack.showing .memory{transform:rotate(.55deg)}
-  .sheet.falling {position:absolute;inset:0;z-index:3;pointer-events:none}
+  /* The exposed sheet stays pinned to the same point throughout the peel. */
+  .sheet.falling {z-index:3;pointer-events:none}
+  .sheet.under {pointer-events:none}
+  .under .choices{visibility:hidden}
+  .under time,.memory:not(.ready,.falling) time {transition:none}
+  .stack {overflow:clip;overflow-clip-margin:120vmax}
   .sheet.falling::before{transform-origin:90% 50%;animation:loose .75s ease-in forwards}
   @keyframes loose{to{transform:perspective(180px) rotateY(24deg) rotate(-6deg);box-shadow:inset 0 6px 9px #70543239}}
   @media(prefers-reduced-motion:reduce){.sheet.falling::before{animation:none}.corner::after,time,.choices{transition:none}}
