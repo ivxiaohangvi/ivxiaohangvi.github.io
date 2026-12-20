@@ -25,7 +25,7 @@ export interface ArchiveMonth {
   entries: ArchiveEntry[];
   count: number;
   isEmpty: boolean;
-  /** 当月出现次数最多的心情（可并列），决定书脊颜色 */
+  /** 当月出现次数最多的心情（可并列） */
   dominant: MoodTone[];
   tones: Partial<Record<MoodTone, number>>;
 }
@@ -127,7 +127,7 @@ async function buildArchive(): Promise<ArchiveYear[]> {
 let archivePromise: Promise<ArchiveYear[]> | null = null;
 
 export function getDiaryArchive(): Promise<ArchiveYear[]> {
-  // dev 下不缓存，改 Markdown 能立刻看到书架变化
+  // dev 下不缓存，改 Markdown 能立刻看到日记归档变化
   if (import.meta.env.DEV) return buildArchive();
   archivePromise ??= buildArchive();
   return archivePromise;
@@ -198,26 +198,6 @@ export interface FurnitureUnit {
 }
 
 const pad2 = (value: string | number) => String(value).padStart(2, '0');
-
-export async function getDiaryFurniture(): Promise<FurnitureUnit[]> {
-  const years = await getDiaryArchive();
-  return years.map((year) => ({
-    key: year.year,
-    label: year.year,
-    meta: `${pad2(year.filled)} MONTHS · ${year.count}`,
-    items: year.months.map((month) => ({
-      key: month.key,
-      label: month.month,
-      sub: '月',
-      count: month.count,
-      countLabel: `${month.count} 篇`,
-      href: month.href,
-      aria: `${year.year} 年 ${month.nameCn}，${month.count} 篇日记`,
-      tones: month.dominant,
-      isEmpty: month.isEmpty,
-    })),
-  }));
-}
 
 export async function getBlogFurniture(): Promise<FurnitureUnit[]> {
   const posts = (await getCollection('blog', ({ data }) => !data.draft)).sort(
