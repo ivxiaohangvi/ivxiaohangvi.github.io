@@ -915,8 +915,11 @@ body.is-bare .grain {
 
 .now-head {
   display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: 0.8rem;
+  gap: 0.25rem 0.6rem;
+  white-space: nowrap;
   margin-bottom: 0.9rem;
   padding-bottom: 0.6rem;
   border-bottom: 1px dotted var(--rule);
@@ -926,7 +929,7 @@ body.is-bare .grain {
   color: var(--muted);
 }
 
-.now-head span:first-child {
+.now-head > span {
   color: var(--cyan);
 }
 

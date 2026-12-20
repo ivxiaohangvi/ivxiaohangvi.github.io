@@ -125,7 +125,7 @@ const nowMood = latestDiary ? moodInfo(latestDiary.data.mood, latestDiary.data.m
 
       <aside class="now-card" aria-label="最近的迹忆" data-reveal>
         <div class="now-head">
-          <span>此刻 / NOW</span>
+          <span>最近 / LATEST</span>
           {latestDiary && (
             <time datetime={beijingIso(latestDiary.data.date)}>
               {longDate(latestDiary.data.date)}
