@@ -156,7 +156,7 @@ const yearChanged = (i: number) => i === 0 || beijingYear(moments[i - 1].data.da
               const dy = noteDropOf(i);
 
               const entry = (
-                <article class="tl-entry" data-newest={i === 0 ? '' : undefined} style={`--nx:${xOf(i).toFixed(1)}`}>
+                <article id={`moment-${moment.id}`} class="tl-entry" data-newest={i === 0 ? '' : undefined} style={`--nx:${xOf(i).toFixed(1)};scroll-margin-top:28vh`}>
                   <p class="tl-meta">
                     {yearChanged(i) && <span class="tl-year">{beijingYear(moment.data.date)}</span>}
                     <time datetime={beijingIso(moment.data.date)}>{beijingMonthDay(moment.data.date)}</time>

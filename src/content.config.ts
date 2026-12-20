@@ -85,6 +85,7 @@ const moments = defineCollection({
     tags: z.array(z.string()).default([]),
     /** 图片路径（/moments/…），放 public/moments/；有图时在时间轴就近粘一张便笺 */
     images: z.array(z.string()).default([]),
+    recall: z.boolean().default(true),
     /** 测试 / 演示内容：页面上会明确打上"示例"标记 */
     sample: z.boolean().default(false),
   }),

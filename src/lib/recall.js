@@ -1,20 +1,21 @@
 // Never send the full diary collection to the browser. Skip the entire note on redaction.
-export function excerpt({ data, body = '' }) {
+export function excerpt({ data, body = '', collection = 'diary' }) {
+  const short = collection === 'moments';
   if (data.locked || data.sealedId || data.sample || data.recall === false || data.attachments?.length)
     return '';
-  if (/redact|<!--|https?:|www\.|\/diary\/|@|\d{7}|\]\(/i.test(body)) return '';
+  if (/redact|<!--|https?:|www\.|\/(?:diary|moments)\/|@|\d{7}|\]\(/i.test(body)) return '';
   const text = body.replace(/<br\s*\/?\s*>/gi, '\n');
   if (/[<>`]/.test(text)) return '';
   return (
     text
-      .split(/\n+|(?<=[。！？])/u)
+      .split(short && text.trim().length <= 39 ? /\n+/ : /\n+|(?<=[。！？])/u)
       .map((s) => s.trim())
       .find(
         (s) =>
-          s.length >= 12 &&
+          s.length >= (short ? 4 : 12) &&
           s.length <= 39 &&
           !/^[#>*-]/.test(s) &&
-          new Set(s.match(/[\p{L}\p{N}]/gu)).size >= 7,
+          new Set(s.match(/[\p{L}\p{N}]/gu)).size >= (short ? 3 : 7),
       ) ?? ''
   );
 }

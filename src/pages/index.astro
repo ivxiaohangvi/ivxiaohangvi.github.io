@@ -124,7 +124,7 @@ const nowMood = latestDiary ? moodInfo(latestDiary.data.mood, latestDiary.data.m
         </div>
       </div>
 
-      <RecallNote entries={diary}>
+      <RecallNote entries={diary} moments={moments}>
         <div class="now-head">
           <span>最近 / LATEST</span>
           {latestDiary && (

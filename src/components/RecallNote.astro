@@ -2,13 +2,16 @@
 import type { CollectionEntry } from 'astro:content';
 import { withBase } from '../config';
 import { excerpt } from '../lib/recall.js';
-interface Props { entries: CollectionEntry<'diary'>[] }
-const { entries } = Astro.props;
-const notes = entries.slice(1).flatMap(entry => {
+interface Props { entries: CollectionEntry<'diary'>[]; moments: CollectionEntry<'moments'>[] }
+const { entries, moments } = Astro.props;
+const seen = new Set<string>();
+const notes = [...entries.slice(1), ...moments].flatMap(entry => {
   const text = excerpt(entry);
-  if (!text) return [];
+  if (!text || seen.has(text)) return [];
+  seen.add(text);
   const day = Math.floor((entry.data.date.valueOf() + 8 * 3600000) / 86400000);
-  return [{ text, day, href: withBase(`/diary/${entry.id}/`) }];
+  const path = entry.collection === 'moments' ? `/moments/#moment-${encodeURIComponent(entry.id)}` : `/diary/${entry.id}/`;
+  return [{ text, day, href: withBase(path) }];
 });
 ---
 <aside class="now-card stack" aria-label="迹忆便笺" data-reveal data-notes={JSON.stringify(notes)}>
