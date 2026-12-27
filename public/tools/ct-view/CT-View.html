@@ -1,0 +1,1318 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>CT · 三维影像查看器 · v1.0.8</title>
+<style>:root{--bg:#090e14;--panel:#111922;--line:#25323f;--muted:#9baebe;--accent:#5ddbd1;--mono:'SFMono-Regular',Consolas,'Liberation Mono',monospace;--gap:10px;color:#e4edf5;background:var(--bg);font:14px/1.5 system-ui,'PingFang SC','Microsoft YaHei',sans-serif}
+*{box-sizing:border-box}
+.colophon{margin:22px -22px -22px;padding:21px 22px 15px;border-top:1px solid #243641;background:linear-gradient(160deg,#111f28,#0c151e)}
+.verse,.credit,.credit a,.offline{display:flex;align-items:center}
+.verse{justify-content:center;gap:13px;margin:0 0 17px;color:#d5e5e3;font:normal 19px/1.7 'Songti SC','STSong','Noto Serif CJK SC',serif;letter-spacing:.19em}
+.verse i{width:5px;height:5px;background:#cfb382;transform:rotate(45deg);margin-right:3px}
+.verse:before,.verse:after{content:'';width:12%;height:1px;background:linear-gradient(90deg,transparent,#578b8a)}.verse:after{transform:scaleX(-1)}
+.credit{justify-content:space-between;gap:14px;font-size:12px;white-space:nowrap}
+.credit a{gap:6px;text-decoration:none;color:#a9bec9}.credit small{font:10px var(--mono);color:#a99069}.credit b{font:500 12px var(--mono);color:#7fd3cd}
+.credit a:hover,.credit a:focus-visible{color:#fff}.credit .offline{background:transparent;border:1px solid #34525c;padding:3px 10px;min-height:30px;color:#a5dcd9;font-size:12px;gap:5px}.offline svg{width:15px;height:15px}
+footer .credit{gap:12px}footer .offline{border:none;padding:0 2px;min-height:26px}
+@keyframes inkIn{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:no-preference){body.empty #importer[open] .verse :is(em,i),body.empty #importer[open] .verse::before,body.empty #importer[open] .verse::after{animation:inkIn 1.55s cubic-bezier(.42,0,.35,1) var(--delay,0s) backwards}.verse i{--delay:.48s}.verse:after{--delay:.93s}.offline:hover svg{transform:translateY(1px)}.offline svg{transition:transform .16s}}
+.verse em{font-style:normal}
+.release{display:inline-block;vertical-align:middle;font:11px/1.6 var(--mono);letter-spacing:.03em;color:#9bc9c6;background:#5ddbd10a;border:1px solid #345254;border-radius:5px;padding:0 6px;white-space:nowrap}
+#terms .release{float:right;margin-top:2px}
+@media(max-width:380px){#terms small{font-size:10px}#terms .release{padding:0 4px;font-size:10px}}
+@media(max-width:1100px){footer #dimensions{display:none}footer .credit{margin-left:auto}}
+@media(max-width:900px){footer .credit{width:100%;justify-content:space-between;margin-top:4px}}
+@media(max-width:530px){.colophon{margin:16px -15px -15px;padding:15px}.verse{font-size:16px;gap:7px;letter-spacing:.12em;margin-bottom:12px}.verse:before,.verse:after{width:7%}.credit{gap:5px;font-size:11px}.credit a{gap:4px}.credit .offline{padding:3px 5px;font-size:11px}}
+@media(max-width:350px){.credit{flex-wrap:wrap;justify-content:center}}
+body.empty main,body.empty footer,body.empty .meta{display:none}
+body.empty::after{content:'请点击顶部「＋ 导入 CT」选择本地影像';margin:auto;padding:24px;color:var(--muted)}
+#openImport,#loadSeries{background:#175052;color:#a0fff1;border-color:#399891;font-weight:600}
+#importer{width:min(570px,94vw);background:#111922;color:#e4edf5;padding:22px;border-radius:14px;border:1px solid #39505c;max-height:90dvh;overflow:auto}
+#importer::backdrop{background:#03090ddd}#importer p{color:#b4c7d6;line-height:1.65;font-size:13px}
+.sources,.importActions{display:flex;gap:7px;flex-wrap:wrap}.sources button{flex:1;padding:4px 7px}
+.importActions{justify-content:flex-end;margin-top:18px}#demo{margin-right:auto}
+#seriesList{display:grid;gap:6px;max-height:38dvh;overflow:auto}#seriesList button{justify-content:flex-start;white-space:normal;text-align:left;padding:9px;font-size:13px;overflow-wrap:anywhere}
+#importer button:disabled{opacity:.56;cursor:default}#busy{accent-color:var(--accent);width:100%}
+@media(max-width:1100px){header .local{display:none}header .warning{margin-left:auto}}
+@media(max-width:530px){header h1 span,header .mark{display:none}#openImport{font-size:12px;padding:0 6px}#importer{padding:15px}}
+body,h1,h2,h3{margin:0}
+body{height:100vh;height:100dvh;display:flex;flex-direction:column;min-height:620px}
+[hidden],#mobileTabs{display:none!important}
+.touchHint{display:none}
+.compatibility{position:absolute;top:57px;left:16px;pointer-events:none}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none;pointer-events:none}
+header,footer,h2,h3,button,.local,.desktopHint,.stageTop,.stageBottom,.zoom,.sliceHead{display:flex;align-items:center}
+header{background:#101720;border-bottom:1px solid var(--line);height:62px;padding:0 22px;gap:12px;flex:none;white-space:nowrap}
+.mark{width:33px;height:33px;stroke:none}
+h1{font-size:20px;letter-spacing:.4px;font-weight:650}h1 span{font-size:17px;font-weight:500;margin-left:3px;color:#c5d4e1}
+.meta,.local,.warning,footer{color:var(--muted);font-size:12px}
+.meta{padding-left:19px;border-left:1px solid #33424e;margin-left:8px;font:13px var(--mono),sans-serif}
+.local{margin-left:auto;gap:5px}.local svg{width:16px;color:var(--accent)}
+.warning{color:#dbb986;border:1px solid #584831;background:#28231f;border-radius:5px;padding:3px 9px}
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(222px,19vw,350px) clamp(245px,19.6vw,322px);gap:var(--gap);margin:var(--gap) var(--gap) 0;position:relative}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;min-width:0;min-height:0;overflow:hidden}
+button{gap:7px;justify-content:center;padding:0 10px;background:#1a2531;color:#c6d4de;font:inherit;border:1px solid #2b3947;border-radius:6px;cursor:pointer;min-height:34px;white-space:nowrap;transition:background .12s,border-color .12s}
+@media(hover:hover){button:hover{color:white;background:#253646;border-color:#486773}}
+button[aria-pressed=true]{background:#143537;border-color:#3d9996;color:#79e9de}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.seg,.grid{display:grid;gap:7px;grid-auto-flow:column;grid-auto-columns:1fr}
+.seg{border:1px solid var(--line);padding:3px;border-radius:7px;background:#0c131c;gap:2px}
+.seg button,.bare,.textBtn{font-size:13px;min-height:27px;padding:0 8px;border-radius:4px;background:transparent;border-color:transparent;color:var(--muted)}
+.seg button[aria-pressed=true]{border-color:transparent;background:#1a4042}
+.bare,.textBtn{margin-left:auto;padding:0 4px}.bare svg{width:16px;height:16px}.textBtn{font-size:12px;color:var(--accent)}
+.seg button:hover:not([aria-pressed=true]),.bare:hover,.textBtn:hover{color:white;background:#243340}
+h2{font-size:15px;font-weight:600;gap:9px;letter-spacing:.5px}h2>svg{color:var(--accent)}
+#stage{position:relative;background:radial-gradient(ellipse at 49% 46%,#16212b,#090f16 67%,#060b10)}
+#volume{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}#volume:active{cursor:grabbing}
+.stageTop,.stageBottom{position:absolute;inset:15px 17px auto;gap:12px;pointer-events:none}
+.stageTop h2,#current{text-shadow:0 1px 3px #000}
+.stageTop>div,.stageBottom>*{pointer-events:auto}
+#current{font-size:13px;color:var(--muted);border-left:1px solid #364453;padding-left:12px}
+#projection,#reset{margin-left:auto}#projection button{padding-inline:14px}
+.stageBottom{inset:auto 17px 15px;font-size:13px}
+.zoom,#reset{border:1px solid #30404d;border-radius:7px;overflow:hidden;background:#141e29ed}
+.zoom button{font:20px var(--mono);width:36px;background:transparent;border:0;border-radius:0}.zoom button:hover,#reset:hover{background:#263443}
+.zoom output{font:13px var(--mono);text-align:center;min-width:50px}
+#reset{height:36px}#reset svg{width:15px}
+#controls{overflow:auto;scrollbar-width:thin;scrollbar-color:#354451 transparent;padding:0 clamp(14px,1.25vw,24px)}
+#controls h2{height:54px}h3{font-size:14px;font-weight:500;margin-bottom:13px;color:#c3d2de;height:20px}
+.cutTools,.cutActions{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.cutTools{margin:9px 0 7px}.cutTools select{padding:5px 6px;background:#143537;color:#79e9de;font:13px system-ui;border:1px solid #3d9996;border-radius:5px;cursor:pointer}
+.cutActions button{flex:1;font-size:12px;min-height:29px;padding:0 3px}
+#pin:not(:disabled){background:#175052;color:#a0fff1;border-color:#399891}
+.cutActions button:disabled{opacity:.48;cursor:default}.history{margin:6px 0}
+#planes{display:flex;flex-wrap:wrap;gap:4px;color:var(--muted);font-size:12px;margin:8px 0}
+#planes button{font-size:12px;min-height:25px;padding:2px 6px;color:var(--accent)}
+.ghostToggle{display:flex;gap:7px;cursor:pointer;color:#92d2f5;min-height:29px}.ghostToggle input{accent-color:#5ddbd1;margin:0;width:16px;height:16px}
+#controls #ghostLabel{margin:3px 0 0}#controls{overscroll-behavior:contain}
+@media(max-width:900px){#controls .cutActions button,#planes button{min-height:36px}body:not(.slices) #stage{height:clamp(270px,43svh,550px)}}
+@media(min-width:901px) and (max-height:850px){#controls .block{padding:10px 0}#controls h2{height:41px}#controls h3{margin-bottom:8px}#controls label+label{margin-top:5px}#controls #modes button{min-height:39px}}
+.block{padding:clamp(14px,2.25vh,28px) 0;border-top:1px solid var(--line)}
+.grid{grid-auto-flow:row;grid-template-columns:repeat(3,1fr)}#modes{grid-template-columns:repeat(2,1fr)}
+.grid button{min-height:38px;padding-inline:5px;font-size:13px}#modes button{min-height:clamp(44px,6vh,62px)}#modes svg{width:20px;height:20px}
+.params h3{margin-bottom:16px}label{display:grid;grid-template-columns:1fr auto;align-items:center;color:var(--muted);font-size:13px}label+label{margin-top:clamp(7px,1.8vh,25px)}
+label output{color:var(--accent);font:13px var(--mono)}
+input[type=range]{appearance:none;display:block;width:100%;grid-column:1/-1;margin:0;cursor:pointer;height:26px;--track:#3c4a59;--bar:var(--accent);background:linear-gradient(90deg,var(--bar) var(--p,50%),var(--track) var(--p,50%)) center / 100% 3px no-repeat}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:12px;height:12px;border-radius:50%;background:var(--bar);box-shadow:0 0 0 3px #15272dbc}
+input[type=range]::-moz-range-thumb{width:12px;height:12px;border:none;border-radius:50%;background:var(--bar)}
+#mpr{display:grid;grid-template-rows:auto repeat(3,minmax(0,1fr));gap:var(--gap);min-height:0;min-width:0}
+.windowPanel{padding:9px 12px 11px}.windowPanel h2{margin-bottom:6px}.windowPanel button{padding-inline:4px}
+#ballOpen{margin-left:auto;min-height:26px;color:var(--accent);font-size:12px}#ballOpen+#center{margin-left:0}
+#ballTools{padding:5px 0 8px;min-width:165px}#ballTools label{display:flex;gap:6px}#ballMM{width:66px;margin-left:auto;background:#08131b;color:#ffd179;border:1px solid #425361;border-radius:4px;padding:3px 5px}
+#ballCreate{flex:2;color:var(--accent)}#ballRemove:disabled{opacity:.45}.ballRing{position:absolute;inset:0;overflow:hidden;margin:auto;pointer-events:none}.ballRing div{position:absolute;border:1.5px solid #ffd179;box-shadow:0 0 2px #000,inset 0 0 2px #000;border-radius:50%;transform:translate(-50%,-50%)}
+.no3d #ballOpen,.no3d #ballTools{display:none}.enlarged .windowPanel{flex-wrap:wrap}
+article{display:grid;grid-template-rows:30px 1fr 24px;position:relative;padding:0 10px;background:#070b10!important}
+.sliceHead{gap:10px;position:relative;z-index:1}.sliceHead b{font-size:13px;font-weight:500;display:flex;align-items:center;gap:7px}.sliceHead b:before{content:'';width:3px;height:12px;background:var(--plane);border-radius:2px}
+.sliceHead output{font:12px var(--mono);color:var(--muted)}article input[type=range]{--bar:var(--plane);height:24px;background-size:100% 2px}article input[type=range]::-webkit-slider-thumb{width:9px;height:9px}
+.scan{position:relative;min-height:0;touch-action:pan-y pinch-zoom;cursor:crosshair;user-select:none;overflow:hidden}
+.scan canvas{position:absolute;inset:0;margin:auto;display:block}
+.scan span{position:absolute;color:#cad6df;text-shadow:0 1px 2px black,0 0 3px black;font:12px var(--mono);pointer-events:none}
+.west,.east{top:50%;transform:translateY(-50%)}.east{right:0}.north,.south{left:50%;transform:translateX(-50%)}.south{bottom:0}
+.scan i{position:absolute;pointer-events:none;opacity:.67}.vertical{width:1px}.horizontal{height:1px}
+footer{padding:0 16px;min-height:36px;gap:24px}.desktopHint{gap:7px}.desktopHint svg{height:15px;width:15px}#dimensions{margin-left:auto;font:12px var(--mono),sans-serif}
+#loading{position:fixed;inset:0;display:grid;place-content:center;background:#090e14;color:var(--accent);z-index:10}
+#failure{padding:8px 12px;background:#28231f;color:#dbb986;border-radius:6px;text-align:center}
+.no3d #stage,.no3d #controls,.no3d #mobileTabs,.no3d .desktopHint,.no3d .touchHint,.enlarged #controls,.enlarged #stage,.enlarged #mobileTabs,.enlarged article:not(.large){display:none!important}
+.no3d main,.enlarged main{display:flex;flex-direction:column}
+.no3d #mpr,.enlarged #mpr{flex:1;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto 1fr}
+.no3d .windowPanel,.enlarged .windowPanel{grid-column:1/-1;display:flex;align-items:center;gap:24px}.no3d .windowPanel h2,.enlarged .windowPanel h2{margin:0}
+.enlarged #mpr{grid-template-columns:1fr}.large .bare{padding:0 10px;color:var(--accent)}.large{grid-template-rows:44px 1fr 40px}.large input[type=range]{height:40px}
+@media(max-height:760px){:root{--gap:7px}header{height:50px}.block{padding:13px 0}#controls h2{height:45px}label+label{margin-top:6px}.windowPanel{padding:5px 9px 8px}.windowPanel h2{margin-bottom:3px}h3,.params h3{margin-bottom:9px}footer{min-height:30px}}
+@media(max-width:1080px){:root{--gap:7px}.space{display:none}main{grid-template-columns:minmax(0,1fr) 205px 224px}#controls{padding:0 11px}.grid{gap:5px}.stageTop,.stageBottom{left:11px;right:11px}.grid button{gap:4px}footer{gap:15px}#dimensions{font-size:11px}}
+@media(pointer:coarse){.desktopHint,.wheel{display:none}.touchHint{display:inline}}
+@media(max-width:900px){body{height:auto;min-height:100dvh}header{height:53px;padding:0 12px;gap:8px}.meta,.local,#dimensions{display:none}.warning{margin-left:auto;font-size:11px;padding:3px 6px}.mark{width:27px;height:27px}h1{font-size:16px}h1 span{font-size:14px}
+main{display:flex;flex-direction:column}#stage{height:clamp(350px,59svh,750px);flex:none}#mobileTabs{display:grid!important}#mobileTabs button{height:36px;font-size:14px}body:not(.slices):not(.no3d):not(.enlarged) #mpr,.slices #controls{display:none}
+#controls{padding:0 15px}#controls h2{display:none}#controls .block:first-of-type{border:0}.block{padding:15px 0}.grid{gap:8px}.grid button{min-height:42px}#modes{grid-template-columns:repeat(4,1fr)}#modes button{flex-direction:column;gap:4px;height:64px}
+#mpr,.no3d #mpr{grid-template-columns:1fr;grid-template-rows:auto repeat(3,clamp(320px,82vw,490px))}.enlarged #mpr{grid-template-rows:auto minmax(380px,calc(100svh - 225px))}
+.windowPanel,.no3d .windowPanel,.enlarged .windowPanel{display:block;padding:6px 10px 10px}.windowPanel h2,.no3d .windowPanel h2,.enlarged .windowPanel h2{margin-bottom:6px}
+article{grid-template-rows:40px 1fr 38px}article input[type=range],label input[type=range]{height:36px}.seg button,.bare{min-height:32px}.bare{min-width:36px}.stageTop{top:10px}.stageBottom{bottom:10px}#projection button{padding-inline:9px}
+footer{padding:10px;justify-content:space-between;gap:6px;font-size:11px;flex-wrap:wrap}}
+@media(max-width:470px){#current{display:none}h1 span{font-size:13px}.stageTop h2{font-size:14px}.desktopHint{display:none}.touchHint{display:inline}.wheel{display:none}}
+@media(max-width:375px){h1 span{display:none}#modes{grid-template-columns:repeat(2,1fr)}#modes button{flex-direction:row;height:45px}}
+footer{position:relative;white-space:nowrap}.quietVerse{position:absolute;left:50%;transform:translateX(-50%);letter-spacing:.1em;color:#adc2c2;font:inherit}
+@media(min-width:901px) and (max-width:1210px){footer #dimensions,footer .sliceHint{display:none}footer .credit{margin-left:auto}}
+@media(max-width:900px){.quietVerse{position:static;transform:none;order:5;width:100%;text-align:center;margin-top:4px}}
+body.locked{min-height:100dvh;height:auto;padding:16px}body.locked>:not(#terms),body.locked::after{display:none!important}
+#terms{width:min(540px,100%);margin:auto;padding:clamp(16px,4vw,28px);border:1px solid #314955;border-radius:16px;background:linear-gradient(150deg,#13232d,#101720 50%);font:14px/1.7 system-ui,sans-serif;color:#bdceda;overflow-wrap:anywhere}
+#terms h1{color:#edf5fa;margin:4px 0 14px}#terms small,#terms summary{color:#87d9d2}#terms p{margin:12px 0}#terms strong{color:#e2edf5}#terms .risk{padding:10px 13px;border-left:2px solid #cda974;background:#cda9740a;color:#ecd2a6}
+#terms summary{cursor:pointer}#terms details{font-size:13px}#terms pre{max-height:32vh;overflow:auto;white-space:pre-wrap;font:12px/1.6 var(--mono)}
+#terms label{display:flex;gap:9px;align-items:flex-start;margin:18px 0;padding-top:16px;border-top:1px solid var(--line);cursor:pointer;color:#e2edf5}#terms input{flex:none;margin:4px 0;width:16px;height:16px;accent-color:var(--accent)}
+#terms nav{display:flex;gap:10px}#terms button{min-height:40px;flex:1}#accept{background:#175052;color:#a0fff1;border-color:#399891}#accept:disabled{opacity:.45;cursor:not-allowed}
+</style>
+</head>
+<body class="empty locked"><section id="terms" aria-labelledby="termsTitle">
+<small>CT · 三维影像查看器　/　使用前须知</small> <span class="release" aria-label="版本 v1.0.8">v1.0.8</span>
+<h1 id="termsTitle">用户协议与免责声明</h1>
+<div id="agreement">
+<p class="risk">风险提示｜仅供学习和可视化演示，不用于诊断、筛查、治疗或手术规划。请勿据此改变治疗或延误就医。</p>
+<p><strong>影像局限。</strong>缺层、解码、降采样、阈值和剖切都可能造成结构失真或消失。画面未显示不代表没有异常。请由专业医师结合原始影像判断。</p>
+<p><strong>隐私与授权。</strong>请仅打开有权处理的影像。本查看器在本机处理，不上传影像。请保护原始文件及截图，避免泄露个人信息。</p>
+<p><strong>免责声明。</strong>程序按现状提供，不保证结果准确、完整或适合特定用途。请保留原件，自行评估使用风险。法律规定不得免除的责任不受影响。</p>
+<details><summary>开源许可 · CC0 1.0（原创部分无需署名）</summary>
+<p>发布者对有权处分的原创程序部分采用 CC0 1.0，在法律允许范围内放弃版权及相关权利；无法放弃时按 CC0 提供后备许可。可复制、修改、商用、再发布，无需保留个人署名或博客链接。以上确认仅用于进入本查看器，不限制许可授予的权利。</p>
+<p>影像不在授权范围内。第三方库适用各自的 MIT 许可，分发其副本或实质部分时须保留对应版权与许可声明。</p>
+<details><summary>CC0 1.0 Universal 全文</summary><pre>Creative Commons Legal Code
+
+CC0 1.0 Universal
+
+    CREATIVE COMMONS CORPORATION IS NOT A LAW FIRM AND DOES NOT PROVIDE
+    LEGAL SERVICES. DISTRIBUTION OF THIS DOCUMENT DOES NOT CREATE AN
+    ATTORNEY-CLIENT RELATIONSHIP. CREATIVE COMMONS PROVIDES THIS
+    INFORMATION ON AN &quot;AS-IS&quot; BASIS. CREATIVE COMMONS MAKES NO WARRANTIES
+    REGARDING THE USE OF THIS DOCUMENT OR THE INFORMATION OR WORKS
+    PROVIDED HEREUNDER, AND DISCLAIMS LIABILITY FOR DAMAGES RESULTING FROM
+    THE USE OF THIS DOCUMENT OR THE INFORMATION OR WORKS PROVIDED
+    HEREUNDER.
+
+Statement of Purpose
+
+The laws of most jurisdictions throughout the world automatically confer
+exclusive Copyright and Related Rights (defined below) upon the creator
+and subsequent owner(s) (each and all, an &quot;owner&quot;) of an original work of
+authorship and/or a database (each, a &quot;Work&quot;).
+
+Certain owners wish to permanently relinquish those rights to a Work for
+the purpose of contributing to a commons of creative, cultural and
+scientific works (&quot;Commons&quot;) that the public can reliably and without fear
+of later claims of infringement build upon, modify, incorporate in other
+works, reuse and redistribute as freely as possible in any form whatsoever
+and for any purposes, including without limitation commercial purposes.
+These owners may contribute to the Commons to promote the ideal of a free
+culture and the further production of creative, cultural and scientific
+works, or to gain reputation or greater distribution for their Work in
+part through the use and efforts of others.
+
+For these and/or other purposes and motivations, and without any
+expectation of additional consideration or compensation, the person
+associating CC0 with a Work (the &quot;Affirmer&quot;), to the extent that he or she
+is an owner of Copyright and Related Rights in the Work, voluntarily
+elects to apply CC0 to the Work and publicly distribute the Work under its
+terms, with knowledge of his or her Copyright and Related Rights in the
+Work and the meaning and intended legal effect of CC0 on those rights.
+
+1. Copyright and Related Rights. A Work made available under CC0 may be
+protected by copyright and related or neighboring rights (&quot;Copyright and
+Related Rights&quot;). Copyright and Related Rights include, but are not
+limited to, the following:
+
+  i. the right to reproduce, adapt, distribute, perform, display,
+     communicate, and translate a Work;
+ ii. moral rights retained by the original author(s) and/or performer(s);
+iii. publicity and privacy rights pertaining to a person&#x27;s image or
+     likeness depicted in a Work;
+ iv. rights protecting against unfair competition in regards to a Work,
+     subject to the limitations in paragraph 4(a), below;
+  v. rights protecting the extraction, dissemination, use and reuse of data
+     in a Work;
+ vi. database rights (such as those arising under Directive 96/9/EC of the
+     European Parliament and of the Council of 11 March 1996 on the legal
+     protection of databases, and under any national implementation
+     thereof, including any amended or successor version of such
+     directive); and
+vii. other similar, equivalent or corresponding rights throughout the
+     world based on applicable law or treaty, and any national
+     implementations thereof.
+
+2. Waiver. To the greatest extent permitted by, but not in contravention
+of, applicable law, Affirmer hereby overtly, fully, permanently,
+irrevocably and unconditionally waives, abandons, and surrenders all of
+Affirmer&#x27;s Copyright and Related Rights and associated claims and causes
+of action, whether now known or unknown (including existing as well as
+future claims and causes of action), in the Work (i) in all territories
+worldwide, (ii) for the maximum duration provided by applicable law or
+treaty (including future time extensions), (iii) in any current or future
+medium and for any number of copies, and (iv) for any purpose whatsoever,
+including without limitation commercial, advertising or promotional
+purposes (the &quot;Waiver&quot;). Affirmer makes the Waiver for the benefit of each
+member of the public at large and to the detriment of Affirmer&#x27;s heirs and
+successors, fully intending that such Waiver shall not be subject to
+revocation, rescission, cancellation, termination, or any other legal or
+equitable action to disrupt the quiet enjoyment of the Work by the public
+as contemplated by Affirmer&#x27;s express Statement of Purpose.
+
+3. Public License Fallback. Should any part of the Waiver for any reason
+be judged legally invalid or ineffective under applicable law, then the
+Waiver shall be preserved to the maximum extent permitted taking into
+account Affirmer&#x27;s express Statement of Purpose. In addition, to the
+extent the Waiver is so judged Affirmer hereby grants to each affected
+person a royalty-free, non transferable, non sublicensable, non exclusive,
+irrevocable and unconditional license to exercise Affirmer&#x27;s Copyright and
+Related Rights in the Work (i) in all territories worldwide, (ii) for the
+maximum duration provided by applicable law or treaty (including future
+time extensions), (iii) in any current or future medium and for any number
+of copies, and (iv) for any purpose whatsoever, including without
+limitation commercial, advertising or promotional purposes (the
+&quot;License&quot;). The License shall be deemed effective as of the date CC0 was
+applied by Affirmer to the Work. Should any part of the License for any
+reason be judged legally invalid or ineffective under applicable law, such
+partial invalidity or ineffectiveness shall not invalidate the remainder
+of the License, and in such case Affirmer hereby affirms that he or she
+will not (i) exercise any of his or her remaining Copyright and Related
+Rights in the Work or (ii) assert any associated claims and causes of
+action with respect to the Work, in either case contrary to Affirmer&#x27;s
+express Statement of Purpose.
+
+4. Limitations and Disclaimers.
+
+ a. No trademark or patent rights held by Affirmer are waived, abandoned,
+    surrendered, licensed or otherwise affected by this document.
+ b. Affirmer offers the Work as-is and makes no representations or
+    warranties of any kind concerning the Work, express, implied,
+    statutory or otherwise, including without limitation warranties of
+    title, merchantability, fitness for a particular purpose, non
+    infringement, or the absence of latent or other defects, accuracy, or
+    the present or absence of errors, whether or not discoverable, all to
+    the greatest extent permissible under applicable law.
+ c. Affirmer disclaims responsibility for clearing rights of other persons
+    that may apply to the Work or any use thereof, including without
+    limitation any person&#x27;s Copyright and Related Rights in the Work.
+    Further, Affirmer disclaims responsibility for obtaining any necessary
+    consents, permissions or other rights required for any use of the
+    Work.
+ d. Affirmer understands and acknowledges that Creative Commons is not a
+    party to this document and has no duty or obligation with respect to
+    this CC0 or use of the Work.
+</pre></details>
+<details><summary>第三方版权及 MIT 许可全文</summary><pre>dicom-parser
+The MIT License (MIT)
+
+Copyright (c) 2014 Chris Hafey (chafey@gmail.com)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the &quot;Software&quot;), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED &quot;AS IS&quot;, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+jpeg-lossless-decoder-js
+Copyright (c) 2015 RII-UTHSCSA
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the &quot;Software&quot;), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED &quot;AS IS&quot;, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+fflate
+MIT License
+
+Copyright (c) 2026 Arjun Barrett
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the &quot;Software&quot;), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED &quot;AS IS&quot;, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details></details>
+<label><input type="checkbox" id="confirmTerms" autocomplete="off">我已阅读并同意用户协议与免责声明，理解上述风险。</label>
+<nav><button id="decline">不同意</button><button id="accept" disabled>同意并进入</button></nav>
+</div>
+<div id="refused" hidden><p>你尚未同意使用协议，查看器未启动。可以关闭页面或重新阅读。</p><button id="review">重新阅读</button></div>
+</section>
+
+<svg aria-hidden="true" width="0" height="0" style="position:absolute"><defs>
+<symbol id="cube" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10"/></symbol>
+<symbol id="layers" viewBox="0 0 24 24"><path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5"/></symbol>
+<symbol id="reset-icon" viewBox="0 0 24 24"><path d="M3 5v6h6M3.5 10a9 9 0 1 1 2 8"/></symbol>
+<symbol id="sliders" viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></symbol>
+<symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></symbol>
+<symbol id="mouse" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6v4"/></symbol>
+<symbol id="target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/></symbol>
+</defs></svg>
+<header>
+<svg class="mark" viewBox="0 0 36 36" aria-hidden="true"><path fill="#1d6f79" d="M1 23 18 14 35 23 18 33Z"/><path fill="#319ca6" d="M1 17 18 8 35 17 18 27Z"/><path fill="#65e0db" d="M1 11 18 2 35 11 18 21Z"/><path fill="#0c2932" d="m11 11 7-3.8 7 3.8-7 3.8z"/></svg>
+<h1>CT <span>三维查看器</span></h1><button id="openImport">＋ 导入 CT</button><div class="meta"><span id="seriesLabel">尚未导入</span>　·　<span id="count"></span> 层<span class="space">　·　层距 <span id="spacing"></span> mm</span></div>
+<span class="local"><svg viewBox="0 0 24 24"><path d="M12 2 4 5v6q0 7 8 11 8-4 8-11V5zM8 12l3 3 5-6"/></svg>本地离线</span><span class="warning">仅供可视化 · 非诊断用途</span>
+</header>
+<main>
+<section id="stage" class="panel">
+<canvas id="volume" aria-label="三维体渲染，拖动旋转，右键平移，滚轮缩放"></canvas>
+<div class="stageTop"><h2><svg><use href="#cube"/></svg>三维重建</h2><span id="current">斜前视图</span><div id="projection" class="seg"><button data-id="1" aria-pressed="true">透视</button><button data-id="0">正交</button></div></div>
+<div class="stageBottom"><div class="zoom"><button id="out" aria-label="缩小">−</button><output id="factor">100%</output><button id="in" aria-label="放大">+</button></div><button id="reset"><svg><use href="#reset-icon"/></svg>复位视角</button></div>
+</section>
+<div id="failure" hidden role="status">三维渲染不可用，请浏览联动切片</div>
+<nav class="seg" id="mobileTabs"><button data-id="controls" aria-pressed="true">三维控制</button><button data-id="mpr">联动切片</button></nav>
+<section id="mpr">
+<div class="windowPanel panel"><h2><svg><use href="#layers"/></svg>联动切片<button id="ballOpen" aria-expanded="false">球形剖切</button><button class="bare" id="center" title="定位到中心" aria-label="定位到中心"><svg><use href="#target"/></svg></button></h2>
+<div id="ballTools" hidden><label>半径 <input type="number" id="ballMM" min="1" step="1" value="50" aria-label="球半径毫米">mm</label>
+<input id="ballRange" type="range" min="1" value="50" aria-label="球半径">
+<div class="cutActions"><button id="ballCreate">以十字线创建</button><button id="ballRemove" disabled>移除</button></div></div>
+<div class="seg" id="windows"><button data-id="lung" aria-pressed="true">肺窗</button><button data-id="bone">骨窗</button><button data-id="soft">软组织窗</button></div></div>
+<template id="sliceTemplate"><article class="panel"><div class="sliceHead"><b></b><output></output><button class="bare" title="放大切片"><svg><use href="#expand"/></svg></button></div>
+<div class="scan"><canvas></canvas><i class="vertical"></i><i class="horizontal"></i><span class="west"></span><span class="east"></span><span class="north"></span><span class="south"></span></div>
+<input type="range" min="1" step="1"></article></template>
+</section>
+<section id="controls" class="panel">
+<h2><svg><use href="#sliders"/></svg>三维控制</h2>
+<div class="block"><h3>渲染模式</h3>
+<div id="modes" class="grid">
+<button data-id="bone" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M15 4a3 3 0 1 1 6 2 3 3 0 1 1-3 5l-7 7a3 3 0 1 1-5 3 3 3 0 1 1 0-6l7-7a3 3 0 0 1 2-4Z"/></svg>骨骼</button>
+<button data-id="xray"><svg viewBox="0 0 24 24"><path d="M12 2v20M9 5Q2 5 3 12t6 5m6-12q7 0 6 7t-6 5M4 8l5 2m-5 2 5 2m11-6-5 2m5 2-5 2"/></svg>半透明</button>
+<button data-id="mip"><svg viewBox="0 0 24 24"><path d="M2 19h20M2 14h4l3-7 3 7 4-11 3 11h3"/></svg>最大密度</button>
+<button data-id="skin"><svg viewBox="0 0 24 24"><path d="M9 3q-1 4-5 5L2 13l4 2 1-2-1 8h12l-1-8 1 2 4-2-2-5q-4-1-5-5M8 6l4 2 4-2"/></svg>体表</button>
+</div></div>
+<div class="block params"><h3>渲染参数<button class="textBtn" id="defaults">恢复默认</button></h3>
+<label>阈值<output for="threshold"></output><input id="threshold" type="range" min="-1000" max="1500" step="10" value="220"></label>
+<label>不透明度<output for="opacity"></output><input id="opacity" type="range" min="0.1" max="3" step="0.05" value="1"></label>
+<div class="cutTools"><label for="axis">剖切方向</label><select id="axis">
+<option value="follow">跟随视角</option><option value="lock">锁定当前切面</option>
+<optgroup label="固定方向 · 患者方位"><option value="front">前 → 后</option><option value="back">后 → 前</option><option value="left">左 → 右</option><option value="right">右 → 左</option><option value="top">头 → 足</option><option value="bottom">足 → 头</option></optgroup></select></div>
+<label>剖切深度<output for="clip"></output><input id="clip" type="range" min="0" max="99" value="0"></label>
+<div class="cutActions"><button id="half">切到中心</button><button id="pin">定格此刀</button></div>
+<div class="cutActions history"><button id="undo">撤销定格</button><button id="uncut">清空剖切</button></div>
+<div id="planes" aria-live="polite"></div>
+<label class="ghostToggle"><input id="ghost" type="checkbox">切除部分半透明</label>
+<label id="ghostLabel" hidden>残影不透明度<output for="ghostLevel"></output><input type="range" id="ghostLevel" min="5" max="85" value="35" step="5"></label></div>
+<div class="block"><h3>观察方位</h3><div id="views" class="grid"><button data-id="home" aria-pressed="true">斜前</button><button data-id="front">正面</button><button data-id="back">背面</button><button data-id="left">左侧</button><button data-id="right">右侧</button><button data-id="top">顶部</button></div></div>
+</section>
+</main>
+<footer><span class="desktopHint"><svg><use href="#mouse"/></svg>左键旋转　右键平移　滚轮缩放</span><span class="touchHint">拖动旋转 · 双指缩放</span><span class="sliceHint">切片：点击定位 · <span class="wheel">滚轮或</span>滑杆换层</span><span class="quietVerse">应无所住　而生其心</span><span id="dimensions"></span><div class="credit"><a href="https://moxo.cc/" target="_blank" rel="noopener noreferrer">背井离江的Tom. <small>X</small> <b>moxo.cc</b></a><button class="offline" title="下载独立 HTML，不包含影像" aria-label="下载离线版 HTML，不含影像"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>下载离线版</button></div></footer>
+<div id="loading" role="status">正在载入本地影像…</div>
+<dialog id="importer" aria-labelledby="importTitle">
+<h2 id="importTitle">导入本地 CT <span class="release" aria-label="版本 v1.0.8">v1.0.8</span><button id="dismiss" class="bare" aria-label="关闭">✕</button></h2>
+<p>选择同一次检查的 DICOM 文件。仅在本机处理，不上传、不保存。</p>
+<div class="sources"><button id="folderBtn">选择文件夹</button><button id="filesBtn">多选文件</button><button id="zipBtn">导入 ZIP</button></div>
+<input hidden type="file" id="folderInput" webkitdirectory multiple><input hidden type="file" id="filesInput" multiple><input hidden type="file" id="zipInput" accept=".zip">
+<p id="importStatus" role="status">支持标准轴位单帧 CT，未压缩小端或 JPEG 无损。请勿选择截图或单张图片。</p>
+<progress id="busy" hidden></progress><div id="seriesList"></div>
+<div class="importActions"><button id="demo">清空影像</button><button id="loadSeries" disabled>重建所选序列</button></div>
+<div class="colophon">
+<div class="verse"><span><em style="--delay:80ms">应</em><em style="--delay:185ms">无</em><em style="--delay:290ms">所</em><em style="--delay:395ms">住</em></span> <i aria-hidden="true"></i> <span><em style="--delay:590ms">而</em><em style="--delay:695ms">生</em><em style="--delay:800ms">其</em><em style="--delay:905ms">心</em></span></div>
+<div class="credit"><a href="https://moxo.cc/" target="_blank" rel="noopener noreferrer">背井离江的Tom. <small>X</small> <b>moxo.cc</b></a><button class="offline" title="下载独立 HTML，不包含影像" aria-label="下载离线版 HTML，不含影像"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>下载离线版</button></div>
+</div>
+</dialog>
+
+<script>
+// Capture the empty standalone document before any files, labels or canvases exist.
+// The demonstration build instead supplies a clean, separate copy without its study.
+(()=>{
+  const clean=/*CLEAN_COPY*/null;
+  const source=clean?null:'<!doctype html>\n'+document.documentElement.outerHTML;
+  for(const button of document.querySelectorAll('.offline'))button.onclick=()=>{
+    const blob=new Blob([clean?Uint8Array.from(atob(clean),v=>v.charCodeAt(0)):source],{type:'text/html;charset=utf-8'});
+    const link=document.createElement('a');link.href=URL.createObjectURL(blob);
+    link.download='通用CT查看器.html';button.parentElement.append(link);link.click();link.remove();
+    setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+  };
+})();
+
+function requireConsent(start){
+  const get=id=>document.getElementById(id);
+  const check=get('confirmTerms'), enter=get('accept');
+  check.checked=false;
+  check.onchange=()=>enter.disabled=!check.checked;
+  get('decline').onclick=()=>{
+    check.checked=false;enter.disabled=true;
+    get('agreement').hidden=true;get('refused').hidden=false;get('review').focus();
+  };
+  get('review').onclick=()=>{
+    get('refused').hidden=true;get('agreement').hidden=false;window.scrollTo(0,0);
+  };
+  enter.onclick=()=>{
+    if(!check.checked || get('agreement').hidden)return;
+    get('terms').remove();document.body.classList.remove('locked');
+    start();
+  };
+}
+
+requireConsent(()=>{
+(() => {
+  'use strict';
+  // Plane in patient-centred millimetres: keep dot(point, normal) <= offset.
+  // Snapshot the normal once when locking, never when changing depth or zoom.
+  window.ctSection = size => {
+    let axis='follow', locked;
+    const fixed={front:[0,-1,0],back:[0,1,0],left:[1,0,0],right:[-1,0,0],top:[0,0,1],bottom:[0,0,-1]};
+    return (yaw,pitch,depth,next) => {
+      const eye=[Math.sin(yaw)*Math.cos(pitch),-Math.cos(yaw)*Math.cos(pitch),Math.sin(pitch)];
+      if(next==='lock' && axis!=='lock') locked=fixed[axis]||eye;
+      if(next) axis=next;
+      const n=axis==='lock'?locked:fixed[axis]||eye;
+      const half=n.reduce((sum,v,i)=>sum+Math.abs(v)*size[i],0)*.5;
+      return [...n,half*(1-2*depth)];
+    };
+  };
+  const vertex = `#version 300 es
+  out vec2 screen;
+  void main() {
+    screen = vec2(gl_VertexID == 1 ? 3. : -1., gl_VertexID == 2 ? 3. : -1.);
+    gl_Position = vec4(screen, 0., 1.);
+  }`;
+
+  const fragment = `#version 300 es
+  precision highp float;
+  precision highp sampler3D;
+  in vec2 screen;
+  out vec4 pixel;
+  uniform sampler3D volume, maxima;
+  uniform vec3 sizeMM, blockMM, right, up, eye;
+  uniform vec2 span, pan;
+  uniform vec4 cuts[7];
+  uniform vec4 sphere;
+  uniform int cutCount;
+  uniform float perspective, distanceMM, cutoff, opacity, ghost, strideMM;
+  uniform int mode;
+  uniform bool preview;
+
+  float sampleAt(vec3 p) { return textureLod(volume, p, 0.).r; }
+  float occlusion(vec3 p) {
+    if(sphere.w>0. && length((p-.5)*sizeMM-sphere.xyz)>sphere.w)return 0.;
+    if (any(lessThan(p,vec3(0.))) || any(greaterThan(p,vec3(1.)))) return 0.;
+    for(int i=0;i<cutCount;i++) if(dot((p-.5)*sizeMM,cuts[i].xyz)>cuts[i].w) return 0.;
+    return smoothstep(cutoff, cutoff+.065, sampleAt(p));
+  }
+  // Points in texture coordinates; all differences and optical depths in mm.
+  vec3 normalAt(vec3 p, vec3 fallback) {
+    vec3 d = vec3(mode == 3 ? 2. : 1.35) / sizeMM;
+    vec3 g = vec3(sampleAt(p-vec3(d.x,0,0)) - sampleAt(p+vec3(d.x,0,0)),
+                  sampleAt(p-vec3(0,d.y,0)) - sampleAt(p+vec3(0,d.y,0)),
+                  sampleAt(p-vec3(0,0,d.z)) - sampleAt(p+vec3(0,0,d.z)));
+    return dot(g,g) < 0.000001 ? fallback : normalize(g);
+  }
+  vec3 lit(vec3 p, vec3 ray, float density, float depth) {
+    vec3 n = normalAt(p, -ray);
+    vec3 radial=(p-.5)*sizeMM-sphere.xyz;
+    if(sphere.w>0. && length(radial)>sphere.w-strideMM && dot(ray,radial)<0.)n=normalize(radial);
+    if (any(lessThan(min(p, 1.-p)*sizeMM, vec3(.52)))) n = -ray;
+    for(int i=0;i<cutCount;i++){
+      vec4 cut=cuts[i];
+      if(dot(ray,cut.xyz)<0. && cut.w-dot((p-.5)*sizeMM,cut.xyz)<strideMM){n=cut.xyz;break;}
+    }
+    vec3 light = normalize(eye + up*.74 - right*.59);
+    float diffuse = max(dot(n,light), 0.);
+    float facing = max(dot(n,-ray), 0.);
+    float spec = pow(max(dot(n,normalize(light-ray)),0.), 19.);
+    float ao = 1.;
+    if (!preview) {
+      vec3 l = light / sizeMM;
+      ao -= .24*occlusion(p+l*4.);
+      ao -= .20*occlusion(p+l*11.);
+      ao -= .15*occlusion(p+l*26.);
+    }
+    vec3 ivory = mix(vec3(.81,.65,.48), vec3(1.,.957,.855), smoothstep(.0,.15,density));
+    vec3 base = mode == 3 ? vec3(.93,.70,.55) : ivory;
+    float falloff = clamp(.92-depth*.64, .55, 1.08);
+    return falloff * (base * (.19+.24*facing+.64*diffuse)*ao + .12*spec +
+                       vec3(.060,.080,.105)*(1.-facing));
+  }
+
+  void main() {
+    vec2 pos = (screen-pan)*span;
+    vec3 plane = right*pos.x + up*pos.y;
+    vec3 origin = sizeMM*.5 + eye*distanceMM + plane*(1.-perspective);
+    vec3 ray = normalize(plane*perspective - eye*distanceMM);
+    bvec3 parallel = lessThan(abs(ray),vec3(.000001));
+    vec3 lower = vec3(0.);
+    // A parallel axis must neither constrain a hit nor trigger a brick crossing.
+    vec3 outside = max(lower-origin,origin-sizeMM);
+    if (any(greaterThanEqual(mix(vec3(-1.),outside,parallel),vec3(0.)))) discard;
+    ray = mix(ray,vec3(0.),parallel);
+    vec3 inv = 1. / mix(ray,vec3(1.),parallel);
+    vec3 a = (lower-origin)*inv;
+    vec3 b = (sizeMM-origin)*inv;
+    vec3 nearP = mix(min(a,b),vec3(-1e9),parallel);
+    vec3 farP = mix(max(a,b),vec3(1e9),parallel);
+    float t = max(max(nearP.x,nearP.y),nearP.z);
+    float end = min(min(farP.x,farP.y),farP.z);
+    if(t>=end)discard;
+    // Clip the complete ray (including ghost layers) to the physical sphere.
+    if(sphere.w>0.){
+      vec3 toCenter=sizeMM*.5+sphere.xyz-origin;
+      float mid=dot(toCenter,ray);
+      vec3 lateral=toCenter-mid*ray;
+      float halfSquared=sphere.w*sphere.w-dot(lateral,lateral);
+      if(halfSquared<=0.)discard;
+      float reach=sqrt(halfSquared);
+      t=max(t,mid-reach);end=min(end,mid+reach);
+      if(t>=end)discard;
+    }
+    float boxStart=t,boxEnd=end;
+    for(int j=0;j<cutCount;j++){
+      vec4 cutPlane=cuts[j];
+      float slope=dot(ray,cutPlane.xyz);
+      float gap=cutPlane.w-dot(origin-sizeMM*.5,cutPlane.xyz);
+      if(abs(slope)<.000001) { if(gap<0.) {end=t-1.;break;} }
+      else if(slope<0.) t=max(t,gap/slope);
+      else end=min(end,gap/slope);
+    }
+    // Accumulate removed tissue separately so it never sets the retained MIP peak.
+    float keepStart=t,keepEnd=end;
+    bool showGhost=ghost>0. && cutCount>0;
+    if(showGhost){t=boxStart;end=boxEnd;}
+    if (t >= end) discard;
+    vec4 frontGhost=vec4(0.),backGhost=vec4(0.);
+    t += .23*strideMM;
+    vec3 side = step(vec3(0.),ray);
+    vec4 acc = vec4(0.);
+    float peak = cutoff, optical = 0.;
+    float nextBlock = t;
+    for (int i=0; i<1600 && t<end; ++i) {
+      vec3 mm = origin + t*ray;
+      if (t>=nextBlock) {
+        vec3 cell = floor(mm/blockMM);
+        vec3 dt = mix(((cell+side)*blockMM-mm)*inv,vec3(1e9),parallel);
+        nextBlock = t + max(.001,min(min(dt.x,dt.y),dt.z));
+        if (texelFetch(maxima,ivec3(cell),0).r <= (showGhost?cutoff:peak)) {
+          t += max(1.,ceil((nextBlock-t)/strideMM))*strideMM;
+          continue;
+        }
+      }
+      vec3 p = mm/sizeMM;
+      float v = sampleAt(p);
+      if(showGhost && (t<keepStart || t>=keepEnd)) {
+        bool before=t<keepStart || keepStart>=keepEnd;
+        if(v>cutoff+.007 && (before?frontGhost.a:backGhost.a)==0.){
+          vec3 n=normalAt(p,-ray);
+          float rim=1.-abs(dot(n,ray));
+          float alpha=ghost*(.42+.58*rim);
+          vec4 layer=vec4(vec3(.34,.79,1.)*(.67+.33*rim)*alpha,alpha);
+          if(before)frontGhost=layer;else backGhost=layer;
+        }
+      } else if (v>peak) {
+        if (mode == 2) peak = v;
+        else if (mode == 1) optical += (v-cutoff)*strideMM;
+        else {
+          float d = v-cutoff;
+          float extinction = mode == 3 ? 1.1*smoothstep(0.,.14,d) : 1.28*smoothstep(0.,.155,d);
+          float weight = (1.-acc.a)*(1.-exp(-opacity*strideMM*extinction));
+          acc += weight*vec4(lit(p,ray,d,(t-distanceMM)/distanceMM*2.5),1.);
+          if (acc.a>.987) break;
+        }
+      }
+      t += strideMM;
+    }
+    if (mode == 1 || mode == 2) {
+      float x = mode == 1 ? optical*.26 : (peak-cutoff)*4.6;
+      float w = 1.-exp(-x*opacity);
+      acc = vec4(w*mix(vec3(.54,.73,.89),vec3(1.,1.,.98),w), w);
+    }
+    acc+=(1.-acc.a)*backGhost;
+    pixel=frontGhost+(1.-frontGhost.a)*acc;
+  }`;
+
+  // Include the one-voxel interpolation halo on every side of each brick.
+  function brickMaxima(data, dims) {
+    const [nx,ny,nz] = dims, grid = dims.map(n => Math.ceil(n/8));
+    const max = new Uint8Array(grid[0]*grid[1]*grid[2]);
+    let index = 0;
+    for (let k=0; k<nz; k+=8) for (let j=0; j<ny; j+=8) for (let i=0; i<nx; i+=8) {
+      const xEnd = Math.min(nx,i+9), yEnd = Math.min(ny,j+9), zEnd = Math.min(nz,k+9);
+      let m = 0;
+      for (let z=Math.max(0,k-1); z<zEnd; z++) for (let y=Math.max(0,j-1); y<yEnd; y++) {
+        const row = (z*ny+y)*nx;
+        for (let x=row+Math.max(0,i-1); x<row+xEnd; x++) m = Math.max(m,data[x]);
+      }
+      max[index++] = m;
+    }
+    return {grid,max};
+  }
+
+  window.createRenderer = (canvas, {data,dims,spacing}, onZoom) => {
+    const gl = canvas.getContext('webgl2', {alpha:true, premultipliedAlpha:true, antialias:false, depth:false});
+    if (!gl || Math.max(...dims)>gl.getParameter(gl.MAX_3D_TEXTURE_SIZE)) throw Error('设备不支持所需的 WebGL2 三维纹理');
+    const size = dims.map((n,i) => n*spacing[i]);
+    const section=window.ctSection(size);
+    const extent = Math.max(...size);
+    const step = Math.min(...spacing);
+    const {max,grid} = brickMaxima(data,dims);
+    const debug = gl.getExtension('WEBGL_debug_renderer_info');
+    const software = debug && /swiftshader|llvmpipe|software/i.test(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL));
+    const settings = {mode:'bone', threshold:220, opacity:1, clip:0, perspective:true};
+    const modes = ['bone','xray','mip','skin'];
+    const views = {home:[.40,.105], front:[0,0], left:[Math.PI/2,0], back:[Math.PI,0], right:[-Math.PI/2,0], top:[0,Math.PI/2]};
+    let [yaw,pitch] = views.home, zoom = 1, panX = 0, panY = 0;
+    let frame = 0, timer, preview = false;
+    const u = {};
+    function init() {
+      const program = gl.createProgram();
+      for (const [type,source] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]) {
+        const shader = gl.createShader(type);
+        gl.shaderSource(shader,source);
+        gl.compileShader(shader);
+        if (!gl.getShaderParameter(shader,gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader));
+        gl.attachShader(program,shader);
+        gl.deleteShader(shader);
+      }
+      gl.linkProgram(program);
+      if (!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
+      gl.useProgram(program);
+      for (let i=0; i<gl.getProgramParameter(program,gl.ACTIVE_UNIFORMS); i++) {
+        const {name} = gl.getActiveUniform(program,i);
+        u[name] = gl.getUniformLocation(program,name);
+      }
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
+      function upload(unit,name,shape,bytes,filter) {
+        gl.activeTexture(gl.TEXTURE0+unit);
+        const target = gl.TEXTURE_3D;
+        gl.bindTexture(target,gl.createTexture());
+        for (const axis of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T,gl.TEXTURE_WRAP_R]) gl.texParameteri(target,axis,gl.CLAMP_TO_EDGE);
+        gl.texParameteri(target,gl.TEXTURE_MIN_FILTER,filter);
+        gl.texParameteri(target,gl.TEXTURE_MAG_FILTER,filter);
+        gl.texImage3D(target,0,gl.R8,...shape,0,gl.RED,gl.UNSIGNED_BYTE,bytes);
+        gl.uniform1i(u[name],unit);
+      }
+      upload(0,'volume',dims,data,gl.LINEAR);
+      upload(1,'maxima',grid,max,gl.NEAREST);
+      if (gl.getError() !== gl.NO_ERROR) throw Error('三维纹理载入失败');
+      gl.uniform3fv(u.sizeMM,size);
+      gl.uniform3fv(u.blockMM,spacing.map(s => s*8));
+      gl.uniform1f(u.distanceMM,extent*2.6);
+    }
+    function draw() {
+      frame = 0;
+      const w = canvas.clientWidth, h = canvas.clientHeight;
+      if (!w || !h || gl.isContextLost()) return;
+      const budget = preview ? (software ? 95000 : 380000) : (software ? 720000 : 2200000);
+      const ratio = Math.min(devicePixelRatio || 1, Math.sqrt(budget/(w*h)));
+      const width = Math.round(w*ratio), height = Math.round(h*ratio);
+      if (canvas.width!==width || canvas.height!==height) {
+        canvas.width = width; canvas.height = height;
+      }
+      gl.viewport(0,0,width,height);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      const c = Math.cos(yaw), s = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+      gl.uniform3f(u.eye,s*cp,-c*cp,sp);
+      gl.uniform3f(u.right,c,s,0);
+      gl.uniform3f(u.up,-s*sp,c*sp,cp);
+      const scale = extent*.63/(zoom*Math.min(w,h));
+      gl.uniform2f(u.span,w*scale,h*scale);
+      gl.uniform2f(u.pan,panX,panY);
+      gl.uniform1f(u.perspective,+settings.perspective);
+      gl.uniform1i(u.mode,modes.indexOf(settings.mode));
+      gl.uniform1f(u.cutoff,(settings.threshold+1024)/2550);
+      gl.uniform1f(u.opacity,settings.opacity);
+      const planes=[...(settings.fixed||[])];
+      if(settings.clip>0)planes.push(section(yaw,pitch,settings.clip));
+      gl.uniform1i(u.cutCount,planes.length);
+      gl.uniform4fv(u.sphere,settings.sphere||[0,0,0,0]);
+      if(planes.length)gl.uniform4fv(u['cuts[0]'],planes.flat());
+      gl.uniform1f(u.ghost,settings.ghost||0);
+      gl.uniform1f(u.strideMM,step*(preview ? 1.7 : .68));
+      gl.uniform1i(u.preview,+preview);
+      gl.drawArrays(gl.TRIANGLES,0,3);
+    }
+    function redraw(fast=false) {
+      preview = fast;
+      if (!frame) frame = requestAnimationFrame(draw);
+      clearTimeout(timer);
+      if (fast) timer = setTimeout(() => redraw(),155);
+    }
+    function view(name) {
+      [yaw,pitch] = views[name];
+      panX = panY = 0;
+      zoom = 1;
+      onZoom?.(zoom);
+      redraw();
+    }
+    function zoomBy(factor) {
+      const prev = zoom;
+      zoom = Math.max(.36, Math.min(6, zoom*factor));
+      panX *= zoom/prev; panY *= zoom/prev;
+      onZoom?.(zoom);
+      redraw(true);
+    }
+    function pan(dx,dy) {
+      panX += 2*dx/canvas.clientWidth; panY -= 2*dy/canvas.clientHeight;
+    }
+    init();
+    canvas.addEventListener('webglcontextlost',e => e.preventDefault());
+    canvas.addEventListener('webglcontextrestored',() => { init(); redraw(); });
+    canvas.style.touchAction = 'none';
+    canvas.addEventListener('contextmenu',e => e.preventDefault());
+    canvas.addEventListener('wheel',e => {
+      e.preventDefault();
+      zoomBy(Math.exp(-Math.max(-250,Math.min(250,e.deltaY*(e.deltaMode ? 16 : 1)))*.0014));
+    },{passive:false});
+    const pointers = new Map();
+    canvas.addEventListener('pointerdown',e => {
+      canvas.setPointerCapture(e.pointerId);
+      pointers.set(e.pointerId,e);
+    });
+    canvas.addEventListener('pointermove',e => {
+      const p = pointers.get(e.pointerId);
+      if (!p) return;
+      const dx = e.clientX-p.clientX, dy = e.clientY-p.clientY;
+      pointers.set(e.pointerId,e);
+      if (!dx && !dy) return;
+      if (pointers.size===2) {
+        const other = [...pointers.values()].find(q => q!==e);
+        const dist = q => Math.max(8,Math.hypot(q.clientX-other.clientX,q.clientY-other.clientY));
+        zoomBy(dist(e)/dist(p));
+        pan(dx*.5,dy*.5);
+      } else if (e.buttons & 6 || e.shiftKey) pan(dx,dy);
+      else if (pointers.size===1) {
+        const rate = Math.PI/Math.min(canvas.clientWidth,canvas.clientHeight);
+        yaw -= dx*rate; pitch += dy*rate;
+        canvas.dispatchEvent(new Event('ctrotate',{bubbles:true}));
+      }
+      redraw(true);
+    });
+    for (const name of ['pointerup','pointercancel','lostpointercapture']) {
+      canvas.addEventListener(name,e => pointers.delete(e.pointerId));
+    }
+    const resize=new ResizeObserver(() => redraw());resize.observe(canvas);
+    redraw();
+    return {
+      snapshot:()=>section(yaw,pitch,settings.clip),
+      set(options) {
+        if(options.axis) section(yaw,pitch,settings.clip,options.axis);
+        Object.assign(settings,options);
+        redraw(!('mode' in options || 'perspective' in options));
+      },
+      dispose(){resize.disconnect();clearTimeout(timer);cancelAnimationFrame(frame);gl.getExtension('WEBGL_lose_context')?.loseContext()},
+      view, reset:() => view('home'), zoomBy
+    };
+  };
+})();
+
+// Software point projection for devices without 3D textures. Same LPS coordinates as WebGL.
+window.createFallback=function(old,{data,dims:[nx,ny,nz],spacing:[sx,sy,sz]},onZoom){
+ const c=old.cloneNode(false),ctx=c.getContext('2d');if(!ctx)throw Error('Canvas unavailable');old.replaceWith(c);c.style.touchAction='none';
+ const opt={mode:'bone',threshold:220,opacity:1,clip:0,perspective:true};
+ const views={home:[.42,.13],front:[0,0],left:[Math.PI/2,0],right:[-Math.PI/2,0],back:[Math.PI,0],top:[0,Math.PI/2]};
+ let [a,b]=views.home,zoom=1,tx=0,ty=0,frame,timer,previous='',points;
+ const section=window.ctSection([nx*sx,ny*sy,nz*sz]);
+ function rebuild(){
+  const limit=Math.max(2,Math.ceil((opt.threshold+1024)/10)),start=0,plane=nx*ny;
+  const arr=[];
+  for(let z=0;z<nz;z++)for(let y=start;y<ny;y++){
+   const row=plane*z+y*nx;
+   for(let x=0;x<nx;x++){
+    const i=row+x,v=data[i];if(v<limit)continue;
+    if(opt.mode!=='mip'&&x&&y>start&&z&&x<nx-1&&y<ny-1&&z<nz-1&&data[i-1]>=limit&&data[i+1]>=limit&&data[i-plane]>=limit&&data[i+plane]>=limit&&data[i-nx]>=limit&&data[i+nx]>=limit)continue;
+    if(opt.mode==='mip'&&(x%2||y%2||z%2))continue;
+    arr.push((x+.5-nx/2)*sx,(y+.5-ny/2)*sy,(z+.5-nz/2)*sz,v);
+   }
+  }
+  points=new Float32Array(arr);
+ }
+ function draw(fast){
+  frame=null;
+  const key=[opt.mode,opt.threshold].join();if(previous!==key){rebuild();previous=key}
+  const planes=[...(opt.fixed||[])];if(opt.clip)planes.push(section(a,b,opt.clip));
+  const sphere=opt.sphere;
+  function inside(x,y,z){return !sphere||(x-sphere[0])**2+(y-sphere[1])**2+(z-sphere[2])**2<=sphere[3]**2}
+  function kept(x,y,z){for(const n of planes)if(x*n[0]+y*n[1]+z*n[2]>n[3]+1e-5)return false;return true}
+  const scale=Math.min(1,(fast?350:680)/Math.max(c.clientWidth,c.clientHeight));
+  const w=c.width=Math.max(1,Math.round(c.clientWidth*scale)),h=c.height=Math.max(1,Math.round(c.clientHeight*scale));
+  const img=ctx.createImageData(w,h),rgba=img.data,depth=new Float32Array(w*h),ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(b),sb=Math.sin(b),mip=opt.mode==='mip',ray=opt.mode==='xray';
+  const unit=Math.min(w,h)*zoom/465,r=Math.min(6,Math.max(1,Math.round(unit*.8))),stride=fast?4*Math.max(1,Math.floor(points.length/1200000)):4;
+  const ghost=opt.ghost&&planes.length?new Float32Array(w*h):null;
+  function plot(x,y,z,v,removed=false){
+   const f=x*sa-y*ca,d=f*cb+z*sb,k=unit*(opt.perspective?900/(900-d):1);
+   const u=Math.round(w*(.5+tx)+(x*ca+y*sa)*k),t=Math.round(h*(.5+ty)-(z*cb-f*sb)*k);
+   if(u<0||t<0||u>=w||t>=h)return;
+   const lum=mip?(v-95)*2.65:ray?Math.max(3,(v-106)*.5):135+d*.44+(v-120)*1.55;
+   for(let j=Math.max(0,t-r);j<=Math.min(t+r,h-1);j++)for(let l=Math.max(0,u-r);l<=Math.min(u+r,w-1);l++){
+    const q=j*w+l,s=q*4,order=mip?v:d+500;
+    if(removed){ghost[q]=Math.max(ghost[q],d+500);continue}
+    if(ray){depth[q]+=lum;continue}
+    if(depth[q]>=order)continue;depth[q]=order;
+    rgba[s]=lum;rgba[s+1]=lum*(mip?1:.88);rgba[s+2]=lum*(mip?1:.72);rgba[s+3]=255*(1-Math.exp(-2.7*opt.opacity));
+   }
+  }
+  for(let i=0;i<points.length;i+=stride){
+   const x=points[i],y=points[i+1],z=points[i+2];
+   if(!inside(x,y,z))continue;
+   const removed=!kept(x,y,z);if(!removed||ghost)plot(x,y,z,points[i+3],removed);
+  }
+  // Fill the newly exposed interior without rebuilding all surface points per rotation.
+  if(!mip && !ray)for(const [cx,cy,cz,offset] of planes){
+   const n=[cx,cy,cz],dims=[nx,ny,nz],spacing=[sx,sy,sz],idx=[1,nx,nx*ny],p=[0,0,0];
+   const k=n.map(Math.abs).indexOf(Math.max(...n.map(Math.abs))),u=(k+1)%3,v=(k+2)%3;
+   for(let j=0;j<dims[v];j+=fast?2:1)for(let i=0;i<dims[u];i+=fast?2:1){
+    p[u]=(i+.5-dims[u]/2)*spacing[u];p[v]=(j+.5-dims[v]/2)*spacing[v];
+    p[k]=(offset-n[u]*p[u]-n[v]*p[v])/n[k];
+    const l=Math.floor(p[k]/spacing[k]+dims[k]/2);if(l<0||l>=dims[k])continue;
+    const val=data[i*idx[u]+j*idx[v]+l*idx[k]];if(val*10-1024>opt.threshold&&inside(...p)&&kept(...p))plot(p[0],p[1],p[2],val);
+   }
+  }
+  if(ray)for(let q=0;q<depth.length;q++)if(depth[q]){let s=q*4;rgba[s]=166;rgba[s+1]=224;rgba[s+2]=255;rgba[s+3]=255*(1-Math.exp(-depth[q]*opt.opacity/(95*r*r)))}
+  // The original surface can be wholly outside the sphere. Sample exposed tissue too.
+  if(sphere){
+   const [x0,y0,z0,radius]=sphere;
+   const count=Math.min(fast?35000:400000,Math.ceil(16*radius**2/Math.min(sx,sy,sz)**2));
+   for(let i=0;i<count;i++){
+    const dz=radius*(1-2*(i+.5)/count),rr=Math.sqrt(Math.max(0,radius*radius-dz*dz));
+    const x=x0+rr*Math.cos(i*2.39996323),y=y0+rr*Math.sin(i*2.39996323),z=z0+dz;
+    const ix=Math.floor(x/sx+nx/2),iy=Math.floor(y/sy+ny/2),iz=Math.floor(z/sz+nz/2);
+    if(ix<0||iy<0||iz<0||ix>=nx||iy>=ny||iz>=nz)continue;
+    const val=data[(iz*ny+iy)*nx+ix];if(val*10-1024>opt.threshold&&kept(x,y,z))plot(x,y,z,val);
+   }
+  }
+  if(ghost)for(let q=0;q<ghost.length;q++)if(ghost[q]){
+   const i=q*4,alpha=rgba[i+3]/255,g=opt.ghost*.7,front=mip||ray||ghost[q]>depth[q];
+   const shade=front?g:g*(1-alpha),base=front?alpha*(1-g):alpha,total=shade+base;
+   rgba[i]=(rgba[i]*base+75*shade)/total;rgba[i+1]=(rgba[i+1]*base+190*shade)/total;rgba[i+2]=(rgba[i+2]*base+255*shade)/total;rgba[i+3]=total*255;
+  }
+  ctx.putImageData(img,0,0);
+ }
+ function request(fast=false){cancelAnimationFrame(frame);clearTimeout(timer);frame=requestAnimationFrame(()=>draw(fast));if(fast)timer=setTimeout(()=>request(),150)}
+ function zoomBy(m){zoom=Math.max(.4,Math.min(5,zoom*m));onZoom(zoom);request(true)}
+ function view(name){[a,b]=views[name];tx=ty=0;zoom=1;onZoom(1);request()}
+ const pointers=new Map();c.oncontextmenu=e=>e.preventDefault();
+ c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);pointers.set(e.pointerId,e)};
+ c.onlostpointercapture=c.onpointercancel=c.onpointerup=e=>pointers.delete(e.pointerId);
+ c.onpointermove=e=>{const p=pointers.get(e.pointerId);if(!p)return;pointers.set(e.pointerId,e);const dx=e.clientX-p.clientX,dy=e.clientY-p.clientY;
+  if(pointers.size===2){const o=[...pointers.values()].find(v=>v!==e),dist=v=>Math.hypot(o.clientX-v.clientX,o.clientY-v.clientY);return zoomBy(dist(e)/Math.max(1,dist(p)))}
+  if(e.buttons===2){tx+=dx/c.clientWidth;ty+=dy/c.clientHeight}else{a-=dx*.01;b=Math.min(1.57,Math.max(-1.57,b+dy*.01));c.dispatchEvent(new Event('ctrotate',{bubbles:true}))}request(true)};
+ c.addEventListener('wheel',e=>{e.preventDefault();zoomBy(Math.exp(-e.deltaY*.001))},{passive:false});
+ const resize=new ResizeObserver(()=>request());resize.observe(c);request();
+ return {snapshot:()=>section(a,b,opt.clip),dispose(){resize.disconnect();clearTimeout(timer);cancelAnimationFrame(frame)},set(o){if(o.axis)section(a,b,opt.clip,o.axis);Object.assign(opt,o);request()},view,reset:()=>view('home'),zoomBy};
+};
+
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const body = document.body;
+  function select(group, key) {
+    for (const button of $(group).children) {
+      button.setAttribute('aria-pressed', String(button.dataset.id === key));
+    }
+  }
+  function bind(group, callback) {
+    for (const button of $(group).children) {
+      const key = button.dataset.id;
+      if (!button.hasAttribute('aria-pressed')) button.setAttribute('aria-pressed', 'false');
+      button.onclick = () => {
+        select(group, key);
+        callback(key, button);
+      };
+    }
+  }
+  function track(input) {
+    const ratio = (input.valueAsNumber - Number(input.min)) / (input.max - input.min);
+    input.style.setProperty('--p', `${ratio * 100}%`);
+  }
+
+  function setupControls(renderer) {
+    const defaults = {bone:220, xray:80, mip:100, skin:-350};
+    let mode = 'bone';
+    const sliders = [$('threshold'), $('opacity'), $('clip')];
+    let fixed=[];
+    function refreshCuts(){
+      const active=$('clip').valueAsNumber>0;
+      $('pin').disabled=!active||fixed.length>=6;
+      $('undo').disabled=!fixed.length;
+      $('uncut').disabled=!active&&!fixed.length&&$('ballRemove').disabled;
+      const panel=$('planes');panel.replaceChildren();
+      panel.append(fixed.length===6?'已定格 6 刀，删除后可再定格':fixed.length?'已定格 '+fixed.length+' 刀 · 点击 × 删除':'调深度 → 定格 → 转动视角再切');
+      fixed.forEach((f,i)=>{
+        const btn=document.createElement('button');btn.textContent=`${i+1} · ${f.depth}% ×`;
+        btn.title=`删除第 ${i+1} 刀（${f.name}）`;btn.setAttribute('aria-label',btn.title);
+        btn.onclick=()=>{fixed.splice(i,1);syncCuts()};panel.append(btn);
+      });
+    }
+    function syncCuts(){renderer.set({fixed:fixed.map(f=>f.plane)});refreshCuts()}
+    function syncGhost(){
+      const enabled=$('ghost').checked,input=$('ghostLevel');
+      $('ghostLabel').hidden=!enabled;input.previousElementSibling.textContent=input.value+'%';track(input);
+      renderer.set({ghost:enabled?input.valueAsNumber/100:0});
+    }
+    $('ghost').onchange=$('ghostLevel').oninput=syncGhost;
+    function update(input) {
+      const n = input.valueAsNumber;
+      const text = input.id === 'threshold' ? n + ' HU' : input.id === 'opacity' ? n.toFixed(2) + '×' : n + '%';
+      input.previousElementSibling.textContent = text;
+      input.setAttribute('aria-valuetext', text);
+      track(input);
+      return input.id === 'clip' ? n / 100 : n;
+    }
+    sliders.forEach(input => {
+      input.oninput = () => {renderer.set({[input.id]:update(input)});if(input.id==='clip')refreshCuts()};
+    });
+    function restore() {
+      $('threshold').value = defaults[mode];
+      $('opacity').value = 1;
+      $('clip').value = 0;
+      const [threshold, opacity, clip] = sliders.map(update);
+      $('axis').value='follow';
+      fixed=[];$('ghost').checked=false;$('ghostLevel').value=35;syncGhost();
+      renderer.set({mode, threshold, opacity, clip,axis:'follow',fixed:[]});refreshCuts();
+    }
+    restore();
+    $('defaults').onclick = restore;
+    $('axis').onchange = () => renderer.set({axis:$('axis').value});
+    function cutTo(n) {
+      $('clip').value=n;
+      renderer.set({clip:update($('clip'))});
+      refreshCuts();
+    }
+    $('pin').onclick=()=>{
+      if(fixed.length>=6||!$('clip').valueAsNumber)return;
+      fixed.push({plane:renderer.snapshot(),depth:$('clip').valueAsNumber,name:$('axis').selectedOptions[0].textContent});
+      $('axis').value='follow';renderer.set({axis:'follow'});cutTo(0);syncCuts();
+    };
+    $('undo').onclick=()=>{fixed.pop();syncCuts()};
+    $('uncut').onclick=()=>{fixed=[];cutTo(0);syncCuts()};
+    $('ballRemove').addEventListener('ballchange',refreshCuts);
+    $('half').onclick=()=>cutTo(50);
+    bind('modes', key => {
+      if (mode !== key) {
+        mode = key;
+        $('threshold').value = defaults[mode];
+        renderer.set({mode, threshold:update($('threshold'))});
+      }
+    });
+    bind('projection', key => renderer.set({perspective:key === '1'}));
+    bind('views', (key, button) => {
+      renderer.view(key);
+      $('current').textContent = button.textContent + '视图';
+    });
+    $('volume').addEventListener('ctrotate', () => {
+      if ($('current').textContent !== '自由视图') {
+        select('views', null);
+        $('current').textContent = '自由视图';
+      }
+    });
+    $('reset').onclick = () => {
+      renderer.reset();
+      select('views', 'home');
+      $('current').textContent = '斜前视图';
+    };
+    $('in').onclick = () => renderer.zoomBy(1.2);
+    $('out').onclick = () => renderer.zoomBy(1/1.2);
+  }
+
+  const template=document.querySelector('main').cloneNode(true);
+  let cleanup;
+  function setupSlices({data, dims, spacing},signal,renderer) {
+    // Coordinates in patient space: +x left, +y posterior, +z superior.
+    const stride = [1, dims[0], dims[0]*dims[1]];
+    const center = dims.map(n => Math.floor(n/2));
+    const pos = center.slice();
+    const colors = ['#c9a6ff', '#f5bb73', '#5ddbd1'];
+    const presets = {lung:[-600,1500], bone:[400,1800], soft:[40,400]};
+    const lut = new Uint8ClampedArray(256);
+    const panels = [];
+    let expanded = null;
+    function windowing(key) {
+      const [level, width] = presets[key];
+      for (let i=0; i<256; i++) lut[i] = ((i*10-1024-level)/width + .5)*255;
+      panels.forEach(p => p.refresh(true));
+    }
+    function redraw() { panels.forEach(p => p.refresh(false)); }
+    let ball=null;
+    const mm=$('ballMM'),range=$('ballRange'),tools=$('ballTools');
+    const maxRadius=Math.ceil(Math.hypot(...dims.map((n,i)=>n*spacing[i])));
+    mm.max=range.max=maxRadius;range.value=Math.min(50,maxRadius);mm.value=range.value;track(range);
+    function syncBall(){
+      const sphere=ball?[...ball.map((p,i)=>(p+.5-dims[i]/2)*spacing[i]),range.valueAsNumber]:null;
+      renderer?.set({sphere});
+      $('ballOpen').textContent=ball?`球 R${range.value}`:'球形剖切';
+      $('ballOpen').setAttribute('aria-pressed',String(!!ball));
+      $('ballCreate').textContent=ball?'更新球心':'以十字线创建';
+      $('ballRemove').disabled=!ball;
+      $('ballRemove').dispatchEvent(new Event('ballchange'));
+      redraw();
+    }
+    $('ballOpen').onclick=()=>{tools.hidden=!tools.hidden;$('ballOpen').setAttribute('aria-expanded',String(!tools.hidden))};
+    $('ballCreate').onclick=()=>{ball=pos.slice();syncBall()};
+    $('ballRemove').onclick=()=>{ball=null;syncBall()};
+    range.oninput=()=>{mm.value=range.value;track(range);syncBall()};
+    mm.oninput=()=>{if(mm.value&&mm.validity.valid){range.value=mm.value;track(range);syncBall()}};
+    mm.onchange=()=>{range.value=mm.value||range.value;range.oninput()};
+    for(const id of ['uncut','defaults'])$(id).addEventListener('click',()=>{if(ball){ball=null;syncBall()}});
+    function toggle(panel) {
+      expanded = expanded ? null : panel;
+      body.classList.toggle('enlarged', Boolean(expanded));
+      for (const p of panels) {
+        const large = p === expanded;
+        p.node.classList.toggle('large', large);
+        p.expand.title = large ? '退出放大' : `放大${p.name}切片`;
+        p.expand.setAttribute('aria-label', p.expand.title);
+        p.expand.innerHTML = large ? '退出放大' : '<svg><use href="#expand"/></svg>';
+      }
+      if (matchMedia('(max-width:900px)').matches) {
+        if (expanded) window.scrollTo(0,0);
+        else panel.node.scrollIntoView({block:'center'});
+      }
+      panel.expand.focus({preventScroll:true});
+    }
+    document.addEventListener('keydown', e => {
+      if (expanded && e.key === 'Escape') toggle(expanded);
+    },{signal});
+    function addPlane(name, axis, u, v, directions) {
+      const node = $('sliceTemplate').content.firstElementChild.cloneNode(true);
+      const get = s => node.querySelector(s);
+      const scan = get('.scan'), canvas = get('canvas'), slider = get('input');
+      const vertical = get('.vertical'), horizontal = get('.horizontal');
+      const mask=document.createElement('div'),ring=document.createElement('div');
+      mask.className='ballRing';mask.append(ring);canvas.after(mask);
+      const expand = get('button');
+      node.style.setProperty('--plane', colors[axis]);
+      vertical.style.background = colors[u];
+      horizontal.style.background = colors[v];
+      get('b').textContent = name;
+      expand.title = `放大${name}切片`;
+      expand.setAttribute('aria-label', expand.title);
+      slider.max = dims[axis];
+      slider.setAttribute('aria-label', name + '重建层号');
+      ['west','east','north','south'].forEach((side,i) => {
+        get('.'+side).textContent = directions[i];
+      });
+      const w = canvas.width = dims[u], h = canvas.height = dims[v];
+      const ctx = canvas.getContext('2d', {alpha:false});
+      const image = ctx.createImageData(w,h);
+      const flip = v === 2;
+      const aspect = w*spacing[u]/(h*spacing[v]);
+      let lastLayer = -1;
+      function draw(layer) {
+        const dx = stride[u], dy = stride[v]*(flip ? -1 : 1);
+        let row = layer*stride[axis] + (flip ? (h-1)*stride[v] : 0);
+        const buf = image.data;
+        let p=0;
+        for (let y=0; y<h; y++, row+=dy) {
+          let index = row;
+          for (let x=0; x<w; x++, index+=dx) {
+            const gray = lut[data[index]];
+            buf[p++] = gray; buf[p++] = gray; buf[p++] = gray; buf[p++] = 255;
+          }
+        }
+        ctx.putImageData(image,0,0);
+      }
+      function place() {
+        const width = Math.min(scan.clientWidth, scan.clientHeight*aspect);
+        const height = width/aspect;
+        const x = (pos[u]+.5)/w, y = (pos[v]+.5)/h;
+        canvas.style.width = width+'px';
+        canvas.style.height = height+'px';
+        vertical.style.height = height+'px';
+        vertical.style.top = (scan.clientHeight-height)/2+'px';
+        vertical.style.left = (scan.clientWidth-width)/2+x*width+'px';
+        horizontal.style.width = width+'px';
+        horizontal.style.left = (scan.clientWidth-width)/2+'px';
+        horizontal.style.top = (scan.clientHeight-height)/2+(flip ? 1-y : y)*height+'px';
+        const r2=ball?range.valueAsNumber**2-((pos[axis]-ball[axis])*spacing[axis])**2:0;
+        mask.hidden=r2<=0;
+        if(r2>0){
+          mask.style.width=width+'px';mask.style.height=height+'px';
+          ring.style.left=(ball[u]+.5)/w*width+'px';
+          ring.style.top=(flip?1-(ball[v]+.5)/h:(ball[v]+.5)/h)*height+'px';
+          ring.style.width=ring.style.height=2*Math.sqrt(r2)*width/(w*spacing[u])+'px';
+        }
+      }
+      function refresh(force) {
+        if (force || pos[axis] !== lastLayer) {
+          lastLayer = pos[axis];
+          draw(lastLayer);
+          slider.value = lastLayer+1;
+          get('output').textContent = `${lastLayer+1} / ${dims[axis]}`;
+          track(slider);
+        }
+        place();
+      }
+      const panel = {name,node,expand,refresh};
+      panels.push(panel);
+      expand.onclick = () => toggle(panel);
+      slider.oninput = () => { pos[axis] = slider.valueAsNumber-1; redraw(); };
+      scan.addEventListener('wheel', e => {
+        if (e.ctrlKey || !e.deltaY) return;
+        e.preventDefault();
+        pos[axis] = Math.max(0,Math.min(dims[axis]-1,pos[axis]+Math.sign(e.deltaY)));
+        redraw();
+      }, {passive:false});
+      function locate(e) {
+        const rect = canvas.getBoundingClientRect();
+        const x = Math.floor(w*(e.clientX-rect.left)/rect.width);
+        const y = Math.floor(h*(e.clientY-rect.top)/rect.height);
+        pos[u] = Math.max(0,Math.min(w-1,x));
+        pos[v] = Math.max(0,Math.min(h-1,flip ? h-1-y : y));
+        redraw();
+      }
+      let tap;
+      scan.onpointerdown = e => {
+        if (e.button !== 0 || !e.isPrimary || e.target !== canvas) return;
+        if (e.pointerType === 'touch') {
+          tap = e;
+          return;
+        }
+        scan.setPointerCapture(e.pointerId);
+        locate(e);
+      };
+      scan.onpointermove = e => {
+        if (e.pointerType !== 'touch' && scan.hasPointerCapture(e.pointerId)) locate(e);
+      };
+      scan.onpointerup = e => {
+        if (tap && tap.pointerId === e.pointerId && Math.hypot(tap.clientX-e.clientX,tap.clientY-e.clientY) < 10) locate(e);
+        tap = null;
+      };
+      scan.onpointercancel = () => { tap = null; };
+      $('mpr').append(node);
+      const observer=new ResizeObserver(place);observer.observe(scan);
+      signal.addEventListener('abort',()=>observer.disconnect());
+    }
+    addPlane('轴位',2,0,1,'RLAP');
+    addPlane('冠状位',1,0,2,'RLHF');
+    addPlane('矢状位',0,1,2,'APHF');
+    bind('windows',windowing);
+    windowing('lung');
+    $('center').onclick = () => { pos.splice(0,3,...center); redraw(); };
+  }
+
+  window.startCT = volume => {
+    body.classList.remove('empty');
+    if(cleanup){cleanup();document.querySelector('main').replaceWith(template.cloneNode(true));body.classList.remove('enlarged','slices','no3d')}
+    const controller=new AbortController();
+    $('seriesLabel').textContent=volume.series?'序列 '+volume.series:'胸部示例';
+    $('count').textContent = volume.source[2];
+    $('spacing').textContent = Number((volume.sourceStep||volume.spacing[2]).toFixed(3));
+    $('dimensions').textContent = '重建体素  ' + volume.dims.join(' × ');
+    bind('mobileTabs', key => body.classList.toggle('slices', key === 'mpr'));
+    const zoom = factor => { $('factor').textContent = Math.round(factor*100)+'%'; };
+    let renderer;
+    try {
+      renderer = window.createRenderer($('volume'),volume,zoom);
+    } catch {
+      try {
+        renderer = window.createFallback($('volume'),volume,zoom);
+        const tag = document.createElement('span');
+        tag.className = 'warning compatibility';
+        tag.textContent = '兼容模式 · 点云近似';
+        $('stage').append(tag);
+      } catch {
+        body.classList.add('no3d');
+        $('failure').hidden = false;
+      }
+    }
+    if (renderer) setupControls(renderer);
+    setupSlices(volume,controller.signal,renderer);
+    cleanup=()=>{controller.abort();renderer?.dispose()};
+    $('loading')?.remove();
+  };
+})();
+
+/*dicom-parser
+The MIT License (MIT)
+
+Copyright (c) 2014 Chris Hafey (chafey@gmail.com)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+jpeg-lossless-decoder-js
+Copyright (c) 2015 RII-UTHSCSA
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+fflate
+MIT License
+
+Copyright (c) 2026 Arjun Barrett
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.*/
+(()=>{
+ const $=id=>document.getElementById(id),dialog=$('importer'),status=$('importStatus'),list=$('seriesList'),load=$('loadSeries');
+ const url=URL.createObjectURL(new Blob(["(()=>{var ot=Object.create;var Ge=Object.defineProperty;var ft=Object.getOwnPropertyDescriptor;var lt=Object.getOwnPropertyNames;var ut=Object.getPrototypeOf,ht=Object.prototype.hasOwnProperty;var He=(i,e)=>()=>{try{return e||i((e={exports:{}}).exports,e),e.exports}catch(a){throw e=0,a}};var ct=(i,e,a,n)=>{if(e&&typeof e==\"object\"||typeof e==\"function\")for(let s of lt(e))!ht.call(i,s)&&s!==a&&Ge(i,s,{get:()=>e[s],enumerable:!(n=ft(e,s))||n.enumerable});return i};var mt=(i,e,a)=>(a=i!=null?ot(ut(i)):{},ct(e||!i||!i.__esModule?Ge(a,\"default\",{value:i,enumerable:!0}):a,i));var Be=He(()=>{});var je=He((ve,Ue)=>{(function(i,e){typeof ve==\"object\"&&typeof Ue==\"object\"?Ue.exports=e(Be()):typeof define==\"function\"&&define.amd?define(\"dicom-parser\",[\"zlib\"],e):typeof ve==\"object\"?ve[\"dicom-parser\"]=e(Be()):i.dicomParser=e(i.zlib)})(ve,function(i){return a=[function(s,u){s.exports=i},function(s,u,c){\"use strict\";c.r(u),c.d(u,\"isStringVr\",function(){return d}),c.d(u,\"isPrivateTag\",function(){return y}),c.d(u,\"parsePN\",function(){return w}),c.d(u,\"parseTM\",function(){return p}),c.d(u,\"parseDA\",function(){return z}),c.d(u,\"explicitElementToString\",function(){return D}),c.d(u,\"explicitDataSetToJS\",function(){return S}),c.d(u,\"createJPEGBasicOffsetTable\",function(){return H}),c.d(u,\"parseDicomDataSetExplicit\",function(){return fe}),c.d(u,\"parseDicomDataSetImplicit\",function(){return le}),c.d(u,\"readFixedString\",function(){return O}),c.d(u,\"alloc\",function(){return Q}),c.d(u,\"version\",function(){return K}),c.d(u,\"bigEndianByteArrayParser\",function(){return ue}),c.d(u,\"ByteStream\",function(){return L}),c.d(u,\"sharedCopy\",function(){return j}),c.d(u,\"DataSet\",function(){return I}),c.d(u,\"findAndSetUNElementLength\",function(){return J}),c.d(u,\"findEndOfEncapsulatedElement\",function(){return T}),c.d(u,\"findItemDelimitationItemAndSetElementLength\",function(){return te}),c.d(u,\"littleEndianByteArrayParser\",function(){return $}),c.d(u,\"parseDicom\",function(){return pe}),c.d(u,\"readDicomElementExplicit\",function(){return k}),c.d(u,\"readDicomElementImplicit\",function(){return ie}),c.d(u,\"readEncapsulatedImageFrame\",function(){return Oe}),c.d(u,\"readEncapsulatedPixelData\",function(){return Ne}),c.d(u,\"readEncapsulatedPixelDataFromFragments\",function(){return oe}),c.d(u,\"readPart10Header\",function(){return ce}),c.d(u,\"readSequenceItemsExplicit\",function(){return re}),c.d(u,\"readSequenceItemsImplicit\",function(){return se}),c.d(u,\"readSequenceItem\",function(){return ae}),c.d(u,\"readTag\",function(){return P});var m={AE:!0,AS:!0,AT:!1,CS:!0,DA:!0,DS:!0,DT:!0,FL:!1,FD:!1,IS:!0,LO:!0,LT:!0,OB:!1,OD:!1,OF:!1,OW:!1,PN:!0,SH:!0,SL:!1,SQ:!1,SS:!1,ST:!0,TM:!0,UI:!0,UL:!1,UN:void 0,UR:!0,US:!1,UT:!0},d=function(t){return m[t]},y=function(t){if(t=parseInt(t[4],16),isNaN(t))throw\"dicomParser.isPrivateTag: cannot parse last character of group\";return t%2==1},w=function(t){if(t!==void 0)return t=t.split(\"^\"),{familyName:t[0],givenName:t[1],middleName:t[2],prefix:t[3],suffix:t[4]}};function p(t,r){if(2<=t.length){var l=parseInt(t.substring(0,2),10),f=4<=t.length?parseInt(t.substring(2,4),10):void 0,o=6<=t.length?parseInt(t.substring(4,6),10):void 0,h=8<=t.length?t.substring(7,13):void 0,h=h?parseInt(h,10)*Math.pow(10,6-h.length):void 0;if(r&&(isNaN(l)||f!==void 0&&isNaN(f)||o!==void 0&&isNaN(o)||h!==void 0&&isNaN(h)||l<0||23<l||f&&(f<0||59<f)||o&&(o<0||59<o)||h&&(h<0||999999<h)))throw\"invalid TM '\".concat(t,\"'\");return{hours:l,minutes:f,seconds:o,fractionalSeconds:h}}if(r)throw\"invalid TM '\".concat(t,\"'\")}function g(t,r,l){return!isNaN(l)&&0<r&&r<=12&&0<t&&t<=(function(f,o){switch(f){case 2:return o%4==0&&o%100||o%400==0?29:28;case 9:case 4:case 6:case 11:return 30;default:return 31}})(r,l)}function z(t,r){if(t&&t.length===8){var l=parseInt(t.substring(0,4),10),f=parseInt(t.substring(4,6),10),o=parseInt(t.substring(6,8),10);if(r&&g(o,f,l)!==!0)throw\"invalid DA '\".concat(t,\"'\");return{year:l,month:f,day:o}}if(r)throw\"invalid DA '\".concat(t,\"'\")}function D(t,r){if(t===void 0||r===void 0)throw\"dicomParser.explicitElementToString: missing required parameters\";if(r.vr===void 0)throw\"dicomParser.explicitElementToString: cannot convert implicit element to string\";var l,f=r.vr,o=r.tag;function h(x,E){for(var q=\"\",A=0;A<x;A++)A!==0&&(q+=\"/\"),q+=E.call(t,o,A).toString();return q}if(d(f)===!0)l=t.string(o);else{if(f===\"AT\"){var v=t.uint32(o);return v===void 0?void 0:\"x\".concat((v=v<0?4294967295+v+1:v).toString(16).toUpperCase())}f===\"US\"?l=h(r.length/2,t.uint16):f===\"SS\"?l=h(r.length/2,t.int16):f===\"UL\"?l=h(r.length/4,t.uint32):f===\"SL\"?l=h(r.length/4,t.int32):f===\"FD\"?l=h(r.length/8,t.double):f===\"FL\"&&(l=h(r.length/4,t.float))}return l}function S(t,r){if(t===void 0)throw\"dicomParser.explicitDataSetToJS: missing required parameter dataSet\";r=r||{omitPrivateAttibutes:!0,maxElementLength:128};var l,f={};for(l in t.elements){var o=t.elements[l];if(r.omitPrivateAttibutes!==!0||!y(l))if(o.items){for(var h=[],v=0;v<o.items.length;v++)h.push(S(o.items[v].dataSet,r));f[l]=h}else{var x=void 0;o.length<r.maxElementLength&&(x=D(t,o)),f[l]=x!==void 0?x:{dataOffset:o.dataOffset,length:o.length}}}return f}function B(t,r){return t.byteArray[r]===255&&t.byteArray[r+1]===217}function C(t,r,l){for(var f,o,h=l;h<r.fragments.length;h++)if(f=t,o=h,o=r.fragments[o],!(!B(f,o.position+o.length-2)&&!B(f,o.position+o.length-3)))return h}function H(t,r,l){if(t===void 0)throw\"dicomParser.createJPEGBasicOffsetTable: missing required parameter dataSet\";if(r===void 0)throw\"dicomParser.createJPEGBasicOffsetTable: missing required parameter pixelDataElement\";if(r.tag!==\"x7fe00010\")throw\"dicomParser.createJPEGBasicOffsetTable: parameter 'pixelDataElement' refers to non pixel data tag (expected tag = x7fe00010'\";if(r.encapsulatedPixelData!==!0||r.hadUndefinedLength!==!0||r.basicOffsetTable===void 0||r.fragments===void 0||r.fragments.length<=0)throw\"dicomParser.createJPEGBasicOffsetTable: parameter 'pixelDataElement' refers to pixel data element that does not have encapsulated pixel data\";if(l&&l.length<=0)throw\"dicomParser.createJPEGBasicOffsetTable: parameter 'fragments' must not be zero length\";l=l||r.fragments;for(var f=[],o=0;;){f.push(r.fragments[o].offset);var h=C(t,r,o);if(h===void 0||h===r.fragments.length-1)return f;o=h+1}}function P(l){if(l===void 0)throw\"dicomParser.readTag: missing required parameter 'byteStream'\";var r=256*l.readUint16()*256,l=l.readUint16();return\"x\".concat(\"00000000\".concat((r+l).toString(16)).substr(-8))}function T(t,r,l){if(t===void 0)throw\"dicomParser.findEndOfEncapsulatedElement: missing required parameter 'byteStream'\";if(r===void 0)throw\"dicomParser.findEndOfEncapsulatedElement: missing required parameter 'element'\";if(r.encapsulatedPixelData=!0,r.basicOffsetTable=[],r.fragments=[],P(t)!==\"xfffee000\")throw\"dicomParser.findEndOfEncapsulatedElement: basic offset table not found\";for(var f=t.readUint32()/4,o=0;o<f;o++){var h=t.readUint32();r.basicOffsetTable.push(h)}for(var v=t.position;t.position<t.byteArray.length;){var x=P(t),E=t.readUint32();if(x===\"xfffee0dd\")return t.seek(E),void(r.length=t.position-r.dataOffset);if(x!==\"xfffee000\")return l&&l.push(\"unexpected tag \".concat(x,\" while searching for end of pixel data element with undefined length\")),E>t.byteArray.length-t.position&&(E=t.byteArray.length-t.position),r.fragments.push({offset:t.position-v-8,position:t.position,length:E}),t.seek(E),void(r.length=t.position-r.dataOffset);r.fragments.push({offset:t.position-v-8,position:t.position,length:E}),t.seek(E)}l&&l.push(\"pixel data element \".concat(r.tag,\" missing sequence delimiter tag xfffee0dd\"))}function J(t,r){if(t===void 0)throw\"dicomParser.findAndSetUNElementLength: missing required parameter 'byteStream'\";for(var l=t.byteArray.length-8;t.position<=l;)if(t.readUint16()===65534){var f=t.readUint16();if(f===57565)return t.readUint32()!==0&&t.warnings(\"encountered non zero length following item delimiter at position \".concat(t.position-4,\" while reading element of undefined length with tag \").concat(r.tag)),void(r.length=t.position-r.dataOffset)}r.length=t.byteArray.length-r.dataOffset,t.seek(t.byteArray.length-t.position)}function O(t,r,l){if(l<0)throw\"dicomParser.readFixedString - length cannot be less than 0\";if(r+l>t.length)throw\"dicomParser.readFixedString: attempt to read past end of buffer\";for(var f,o=\"\",h=0;h<l;h++){if((f=t[r+h])===0)return r+=l,o;o+=String.fromCharCode(f)}return o}function ee(t,r){for(var l=0;l<r.length;l++){var f=r[l];f.enumerable=f.enumerable||!1,f.configurable=!0,\"value\"in f&&(f.writable=!0),Object.defineProperty(t,f.key,f)}}function U(t,r){return t.parser!==void 0?t.parser:r}var I=(function(){function t(o,h,v){(function(x,E){if(!(x instanceof E))throw new TypeError(\"Cannot call a class as a function\")})(this,t),this.byteArrayParser=o,this.byteArray=h,this.elements=v}var r,l,f;return r=t,(l=[{key:\"uint16\",value:function(o,h){if(o=this.elements[o],h=h!==void 0?h:0,o&&o.length!==0)return U(o,this.byteArrayParser).readUint16(this.byteArray,o.dataOffset+2*h)}},{key:\"int16\",value:function(o,h){if(o=this.elements[o],h=h!==void 0?h:0,o&&o.length!==0)return U(o,this.byteArrayParser).readInt16(this.byteArray,o.dataOffset+2*h)}},{key:\"uint32\",value:function(o,h){if(o=this.elements[o],h=h!==void 0?h:0,o&&o.length!==0)return U(o,this.byteArrayParser).readUint32(this.byteArray,o.dataOffset+4*h)}},{key:\"int32\",value:function(o,h){if(o=this.elements[o],h=h!==void 0?h:0,o&&o.length!==0)return U(o,this.byteArrayParser).readInt32(this.byteArray,o.dataOffset+4*h)}},{key:\"float\",value:function(o,h){if(o=this.elements[o],h=h!==void 0?h:0,o&&o.length!==0)return U(o,this.byteArrayParser).readFloat(this.byteArray,o.dataOffset+4*h)}},{key:\"double\",value:function(o,h){if(o=this.elements[o],h=h!==void 0?h:0,o&&o.length!==0)return U(o,this.byteArrayParser).readDouble(this.byteArray,o.dataOffset+8*h)}},{key:\"numStringValues\",value:function(o){if(o=this.elements[o],o&&0<o.length)return o=O(this.byteArray,o.dataOffset,o.length).match(/\\\\/g),o===null?1:o.length+1}},{key:\"string\",value:function(o,h){if(o=this.elements[o],o&&o.Value)return o.Value;if(o&&0<o.length)return o=O(this.byteArray,o.dataOffset,o.length),0<=h?o.split(\"\\\\\")[h].trim():o.trim()}},{key:\"text\",value:function(o,h){if(o=this.elements[o],o&&0<o.length)return o=O(this.byteArray,o.dataOffset,o.length),0<=h?o.split(\"\\\\\")[h].replace(/ +$/,\"\"):o.replace(/ +$/,\"\")}},{key:\"floatString\",value:function(o,h){var v=this.elements[o];if(v&&0<v.length&&(h=this.string(o,h=h!==void 0?h:0),h!==void 0))return parseFloat(h)}},{key:\"intString\",value:function(o,h){var v=this.elements[o];if(v&&0<v.length&&(h=this.string(o,h=h!==void 0?h:0),h!==void 0))return parseInt(h)}},{key:\"attributeTag\",value:function(o){var h=this.elements[o];if(h&&h.length===4){var v=U(h,this.byteArrayParser).readUint16,o=this.byteArray,h=h.dataOffset;return\"x\".concat(\"00000000\".concat((256*v(o,h)*256+v(o,h+2)).toString(16)).substr(-8))}}}])&&ee(r.prototype,l),f&&ee(r,f),Object.defineProperty(r,\"prototype\",{writable:!1}),t})();function te(t,r){if(t===void 0)throw\"dicomParser.readDicomElementImplicit: missing required parameter 'byteStream'\";for(var l=t.byteArray.length-8;t.position<=l;)if(t.readUint16()===65534){var f=t.readUint16();if(f===57357)return t.readUint32()!==0&&t.warnings(\"encountered non zero length following item delimiter at position \".concat(t.position-4,\" while reading element of undefined length with tag \").concat(r.tag)),void(r.length=t.position-r.dataOffset)}r.length=t.byteArray.length-r.dataOffset,t.seek(t.byteArray.length-t.position)}var F=function(t,r){return t.vr!==void 0?t.vr===\"SQ\":r.position+4<=r.byteArray.length?(t=P(r),r.seek(-4),t===\"xfffee000\"||t===\"xfffee0dd\"):(r.warnings.push(\"eof encountered before finding sequence item tag or sequence delimiter tag in peeking to determine VR\"),!1)};function ie(t,r,l){if(t===void 0)throw\"dicomParser.readDicomElementImplicit: missing required parameter 'byteStream'\";var f=P(t),f={tag:f,vr:l!==void 0?l(f):void 0,length:t.readUint32(),dataOffset:t.position};return f.length===4294967295&&(f.hadUndefinedLength=!0),f.tag===r||(!F(f,t)||y(f.tag)&&!f.hadUndefinedLength?f.hadUndefinedLength?te(t,f):t.seek(f.length):(se(t,f,l),y(f.tag)&&(f.items=void 0))),f}function ae(t){if(t===void 0)throw\"dicomParser.readSequenceItem: missing required parameter 'byteStream'\";var r={tag:P(t),length:t.readUint32(),dataOffset:t.position};if(r.tag!==\"xfffee000\")throw\"dicomParser.readSequenceItem: item tag (FFFE,E000) not found at offset \".concat(t.position);return r}function Ee(t,r){var l=ae(t);return l.length===4294967295?(l.hadUndefinedLength=!0,l.dataSet=(function(f,o){for(var h={};f.position<f.byteArray.length;){var v=ie(f,void 0,o);if((h[v.tag]=v).tag===\"xfffee00d\")return new I(f.byteArrayParser,f.byteArray,h)}return f.warnings.push(\"eof encountered before finding sequence item delimiter in sequence item of undefined length\"),new I(f.byteArrayParser,f.byteArray,h)})(t,r),l.length=t.position-l.dataOffset):(l.dataSet=new I(t.byteArrayParser,t.byteArray,{}),le(l.dataSet,t,t.position+l.length,{vrCallback:r})),l}function se(t,r,l){if(t===void 0)throw\"dicomParser.readSequenceItemsImplicit: missing required parameter 'byteStream'\";if(r===void 0)throw\"dicomParser.readSequenceItemsImplicit: missing required parameter 'element'\";r.items=[],(r.length===4294967295?function(f,o,h){for(;f.position+4<=f.byteArray.length;){var v=P(f);if(f.seek(-4),v===\"xfffee0dd\")return o.length=f.position-o.dataOffset,f.seek(8);v=Ee(f,h),o.items.push(v)}f.warnings.push(\"eof encountered before finding sequence delimiter in sequence of undefined length\"),o.length=f.byteArray.length-o.dataOffset}:function(f,o,h){for(var v=o.dataOffset+o.length;f.position<v;){var x=Ee(f,h);o.items.push(x)}})(t,r,l)}function X(t,r){var l=ae(t);return l.length===4294967295?(l.hadUndefinedLength=!0,l.dataSet=(function(f,o){for(var h={};f.position<f.byteArray.length;){var v=k(f,o);if((h[v.tag]=v).tag===\"xfffee00d\")return new I(f.byteArrayParser,f.byteArray,h)}return o.push(\"eof encountered before finding item delimiter tag while reading sequence item of undefined length\"),new I(f.byteArrayParser,f.byteArray,h)})(t,r),l.length=t.position-l.dataOffset):(l.dataSet=new I(t.byteArrayParser,t.byteArray,{}),fe(l.dataSet,t,t.position+l.length)),l}function re(t,r,l){if(t===void 0)throw\"dicomParser.readSequenceItemsExplicit: missing required parameter 'byteStream'\";if(r===void 0)throw\"dicomParser.readSequenceItemsExplicit: missing required parameter 'element'\";r.items=[],(r.length===4294967295?function(f,o,h){for(;f.position+4<=f.byteArray.length;){var v=P(f);if(f.seek(-4),v===\"xfffee0dd\")return o.length=f.position-o.dataOffset,f.seek(8);v=X(f,h),o.items.push(v)}h.push(\"eof encountered before finding sequence delimitation tag while reading sequence of undefined length\"),o.length=f.position-o.dataOffset}:function(f,o,h){for(var v=o.dataOffset+o.length;f.position<v;){var x=X(f,h);o.items.push(x)}})(t,r,l)}var Pe=function(t){return t===\"OB\"||t===\"OD\"||t===\"OL\"||t===\"OW\"||t===\"SQ\"||t===\"OF\"||t===\"UC\"||t===\"UR\"||t===\"UT\"||t===\"UN\"?4:2};function k(t,r,l){if(t===void 0)throw\"dicomParser.readDicomElementExplicit: missing required parameter 'byteStream'\";var f={tag:P(t),vr:t.readFixedString(2)};return Pe(f.vr)===2?f.length=t.readUint16():(t.seek(2),f.length=t.readUint32()),f.dataOffset=t.position,f.length===4294967295&&(f.hadUndefinedLength=!0),f.tag===l||(f.vr===\"SQ\"?re(t,f,r):f.length===4294967295?f.tag===\"x7fe00010\"?T(t,f,r):(f.vr===\"UN\"?se:te)(t,f):t.seek(f.length)),f}function fe(t,r,l){var f=3<arguments.length&&arguments[3]!==void 0?arguments[3]:{};if(l=l===void 0?r.byteArray.length:l,r===void 0)throw\"dicomParser.parseDicomDataSetExplicit: missing required parameter 'byteStream'\";if(l<r.position||l>r.byteArray.length)throw\"dicomParser.parseDicomDataSetExplicit: invalid value for parameter 'maxP osition'\";for(var o=t.elements;r.position<l;){var h=k(r,t.warnings,f.untilTag);if((o[h.tag]=h).tag===f.untilTag)return}if(r.position>l)throw\"dicomParser:parseDicomDataSetExplicit: buffer overrun\"}function le(t,r,l){var f=3<arguments.length&&arguments[3]!==void 0?arguments[3]:{};if(l=l===void 0?t.byteArray.length:l,r===void 0)throw\"dicomParser.parseDicomDataSetImplicit: missing required parameter 'byteStream'\";if(l<r.position||l>r.byteArray.length)throw\"dicomParser.parseDicomDataSetImplicit: invalid value for parameter 'maxPosition'\";for(var o=t.elements;r.position<l;){var h=ie(r,f.untilTag,f.vrCallback);if((o[h.tag]=h).tag===f.untilTag)return}}function Q(t,r){if(typeof Buffer<\"u\"&&t instanceof Buffer)return Buffer.alloc(r);if(t instanceof Uint8Array)return new Uint8Array(r);throw\"dicomParser.alloc: unknown type for byteArray\"}var K=\"1.8.12\",ue={readUint16:function(t,r){if(r<0)throw\"bigEndianByteArrayParser.readUint16: position cannot be less than 0\";if(r+2>t.length)throw\"bigEndianByteArrayParser.readUint16: attempt to read past end of buffer\";return(t[r]<<8)+t[r+1]},readInt16:function(t,r){if(r<0)throw\"bigEndianByteArrayParser.readInt16: position cannot be less than 0\";if(r+2>t.length)throw\"bigEndianByteArrayParser.readInt16: attempt to read past end of buffer\";return r=(t[r]<<8)+t[r+1],r=32768&r?r-65535-1:r},readUint32:function(t,r){if(r<0)throw\"bigEndianByteArrayParser.readUint32: position cannot be less than 0\";if(r+4>t.length)throw\"bigEndianByteArrayParser.readUint32: attempt to read past end of buffer\";return 256*(256*(256*t[r]+t[r+1])+t[r+2])+t[r+3]},readInt32:function(t,r){if(r<0)throw\"bigEndianByteArrayParser.readInt32: position cannot be less than 0\";if(r+4>t.length)throw\"bigEndianByteArrayParser.readInt32: attempt to read past end of buffer\";return(t[r]<<24)+(t[r+1]<<16)+(t[r+2]<<8)+t[r+3]},readFloat:function(t,r){if(r<0)throw\"bigEndianByteArrayParser.readFloat: position cannot be less than 0\";if(r+4>t.length)throw\"bigEndianByteArrayParser.readFloat: attempt to read past end of buffer\";var l=new Uint8Array(4);return l[3]=t[r],l[2]=t[r+1],l[1]=t[r+2],l[0]=t[r+3],new Float32Array(l.buffer)[0]},readDouble:function(t,r){if(r<0)throw\"bigEndianByteArrayParser.readDouble: position cannot be less than 0\";if(r+8>t.length)throw\"bigEndianByteArrayParser.readDouble: attempt to read past end of buffer\";var l=new Uint8Array(8);return l[7]=t[r],l[6]=t[r+1],l[5]=t[r+2],l[4]=t[r+3],l[3]=t[r+4],l[2]=t[r+5],l[1]=t[r+6],l[0]=t[r+7],new Float64Array(l.buffer)[0]}};function j(t,r,l){if(typeof Buffer<\"u\"&&t instanceof Buffer)return t.slice(r,r+l);if(t instanceof Uint8Array)return new Uint8Array(t.buffer,t.byteOffset+r,l);throw\"dicomParser.from: unknown type for byteArray\"}function he(t,r){for(var l=0;l<r.length;l++){var f=r[l];f.enumerable=f.enumerable||!1,f.configurable=!0,\"value\"in f&&(f.writable=!0),Object.defineProperty(t,f.key,f)}}var L=(function(){function t(o,h,v){if((function(x,E){if(!(x instanceof E))throw new TypeError(\"Cannot call a class as a function\")})(this,t),o===void 0)throw\"dicomParser.ByteStream: missing required parameter 'byteArrayParser'\";if(h===void 0)throw\"dicomParser.ByteStream: missing required parameter 'byteArray'\";if(!(h instanceof Uint8Array)&&(typeof Buffer>\"u\"||!(h instanceof Buffer)))throw\"dicomParser.ByteStream: parameter byteArray is not of type Uint8Array or Buffer\";if(v<0)throw\"dicomParser.ByteStream: parameter 'position' cannot be less than 0\";if(v>=h.length)throw\"dicomParser.ByteStream: parameter 'position' cannot be greater than or equal to 'byteArray' length\";this.byteArrayParser=o,this.byteArray=h,this.position=v||0,this.warnings=[]}var r,l,f;return r=t,(l=[{key:\"seek\",value:function(o){if(this.position+o<0)throw\"dicomParser.ByteStream.prototype.seek: cannot seek to position < 0\";this.position+=o}},{key:\"readByteStream\",value:function(o){if(this.position+o>this.byteArray.length)throw\"dicomParser.ByteStream.prototype.readByteStream: readByteStream - buffer overread\";var h=j(this.byteArray,this.position,o);return this.position+=o,new t(this.byteArrayParser,h)}},{key:\"getSize\",value:function(){return this.byteArray.length}},{key:\"readUint16\",value:function(){var o=this.byteArrayParser.readUint16(this.byteArray,this.position);return this.position+=2,o}},{key:\"readUint32\",value:function(){var o=this.byteArrayParser.readUint32(this.byteArray,this.position);return this.position+=4,o}},{key:\"readFixedString\",value:function(o){var h=O(this.byteArray,this.position,o);return this.position+=o,h}}])&&he(r.prototype,l),f&&he(r,f),Object.defineProperty(r,\"prototype\",{writable:!1}),t})(),$={readUint16:function(t,r){if(r<0)throw\"littleEndianByteArrayParser.readUint16: position cannot be less than 0\";if(r+2>t.length)throw\"littleEndianByteArrayParser.readUint16: attempt to read past end of buffer\";return t[r]+256*t[r+1]},readInt16:function(t,r){if(r<0)throw\"littleEndianByteArrayParser.readInt16: position cannot be less than 0\";if(r+2>t.length)throw\"littleEndianByteArrayParser.readInt16: attempt to read past end of buffer\";return r=t[r]+(t[r+1]<<8),r=32768&r?r-65535-1:r},readUint32:function(t,r){if(r<0)throw\"littleEndianByteArrayParser.readUint32: position cannot be less than 0\";if(r+4>t.length)throw\"littleEndianByteArrayParser.readUint32: attempt to read past end of buffer\";return t[r]+256*t[r+1]+256*t[r+2]*256+256*t[r+3]*256*256},readInt32:function(t,r){if(r<0)throw\"littleEndianByteArrayParser.readInt32: position cannot be less than 0\";if(r+4>t.length)throw\"littleEndianByteArrayParser.readInt32: attempt to read past end of buffer\";return t[r]+(t[r+1]<<8)+(t[r+2]<<16)+(t[r+3]<<24)},readFloat:function(t,r){if(r<0)throw\"littleEndianByteArrayParser.readFloat: position cannot be less than 0\";if(r+4>t.length)throw\"littleEndianByteArrayParser.readFloat: attempt to read past end of buffer\";var l=new Uint8Array(4);return l[0]=t[r],l[1]=t[r+1],l[2]=t[r+2],l[3]=t[r+3],new Float32Array(l.buffer)[0]},readDouble:function(t,r){if(r<0)throw\"littleEndianByteArrayParser.readDouble: position cannot be less than 0\";if(r+8>t.length)throw\"littleEndianByteArrayParser.readDouble: attempt to read past end of buffer\";var l=new Uint8Array(8);return l[0]=t[r],l[1]=t[r+1],l[2]=t[r+2],l[3]=t[r+3],l[4]=t[r+4],l[5]=t[r+5],l[6]=t[r+6],l[7]=t[r+7],new Float64Array(l.buffer)[0]}};function ce(t){var r=1<arguments.length&&arguments[1]!==void 0?arguments[1]:{};if(t===void 0)throw\"dicomParser.readPart10Header: missing required parameter 'byteArray'\";var l=r.TransferSyntaxUID,f=new L($,t);return(function(){var o=(function(){if(f.getSize()<=132&&l)return!1;if(f.seek(128),f.readFixedString(4)===\"DICM\")return!0;if(!(r||{}).TransferSyntaxUID)throw\"dicomParser.readPart10Header: DICM prefix not found at location 132 - this is not a valid DICOM P10 file.\";return f.seek(0),!1})(),h=[],v={};if(!o)return f.position=0,{elements:{x00020010:{tag:\"x00020010\",vr:\"UI\",Value:l}},warnings:h};for(;f.position<f.byteArray.length;){var x=f.position,E=k(f,h);if(\"x0002ffff\"<E.tag){f.position=x;break}E.parser=$,v[E.tag]=E}return(o=new I(f.byteArrayParser,f.byteArray,v)).warnings=f.warnings,o.position=f.position,o})()}var Ie=\"1.2.840.10008.1.2.2\";function pe(t){var r=1<arguments.length&&arguments[1]!==void 0?arguments[1]:{};if(t===void 0)throw new Error(\"dicomParser.parseDicom: missing required parameter 'byteArray'\");var l,f=function(h){if(h.elements.x00020010===void 0)throw new Error(\"dicomParser.parseDicom: missing required meta header attribute 0002,0010\");return h=h.elements.x00020010,h&&h.Value||O(t,h.dataOffset,h.length)};function o(E){var x=f(E),v=x!==\"1.2.840.10008.1.2\",x=(function(q,A){var ze=Object.prototype.toString.call(typeof process<\"u\"?process:0)===\"[object process]\";if(q!==\"1.2.840.10008.1.2.1.99\")return new L(q===Ie?ue:$,t,A);if(r&&r.inflater)return q=r.inflater(t,A),new L($,q,0);if(ze==!0){var N=c(0),ne=j(t,A,t.length-A),N=N.inflateRawSync(ne),ne=Q(t,N.length+A);return t.copy(ne,0,0,A),N.copy(ne,A),new L($,ne,0)}if(typeof pako>\"u\")throw\"dicomParser.parseDicom: no inflater available to handle deflate transfer syntax\";return N=t.slice(A),ne=pako.inflateRaw(N),(N=Q(t,ne.length+A)).set(t.slice(0,A),0),N.set(ne,A),new L($,N,0)})(x,E.position),E=new I(x.byteArrayParser,x.byteArray,{});E.warnings=x.warnings;try{(v?fe:le)(E,x,x.byteArray.length,r)}catch(q){throw{exception:q,dataSet:E}}return E}return(function(h,v){for(var x in h.elements)h.elements.hasOwnProperty(x)&&(v.elements[x]=h.elements[x]);return h.warnings!==void 0&&(v.warnings=h.warnings.concat(v.warnings)),v})(l=ce(t,r),o(l))}var Ae=function(t,r,l){for(var f=0,o=r;o<r+l;o++)f+=t[o].length;return f};function oe(t,v,l,f,o){if(o=o||v.fragments,t===void 0)throw\"dicomParser.readEncapsulatedPixelDataFromFragments: missing required parameter 'dataSet'\";if(v===void 0)throw\"dicomParser.readEncapsulatedPixelDataFromFragments: missing required parameter 'pixelDataElement'\";if(l===void 0)throw\"dicomParser.readEncapsulatedPixelDataFromFragments: missing required parameter 'startFragmentIndex'\";if((f=f||1)===void 0)throw\"dicomParser.readEncapsulatedPixelDataFromFragments: missing required parameter 'numFragments'\";if(v.tag!==\"x7fe00010\")throw\"dicomParser.readEncapsulatedPixelDataFromFragments: parameter 'pixelDataElement' refers to non pixel data tag (expected tag = x7fe00010\";if(v.encapsulatedPixelData!==!0||v.hadUndefinedLength!==!0||v.basicOffsetTable===void 0||v.fragments===void 0||v.fragments.length<=0)throw\"dicomParser.readEncapsulatedPixelDataFromFragments: parameter 'pixelDataElement' refers to pixel data element that does not have encapsulated pixel data\";if(l<0)throw\"dicomParser.readEncapsulatedPixelDataFromFragments: parameter 'startFragmentIndex' must be >= 0\";if(l>=v.fragments.length)throw\"dicomParser.readEncapsulatedPixelDataFromFragments: parameter 'startFragmentIndex' must be < number of fragments\";if(f<1)throw\"dicomParser.readEncapsulatedPixelDataFromFragments: parameter 'numFragments' must be > 0\";if(l+f>v.fragments.length)throw\"dicomParser.readEncapsulatedPixelDataFromFragments: parameter 'startFragment' + 'numFragments' < number of fragments\";var h=new L(t.byteArrayParser,t.byteArray,v.dataOffset),v=ae(h);if(v.tag!==\"xfffee000\")throw\"dicomParser.readEncapsulatedPixelData: missing basic offset table xfffee000\";h.seek(v.length);var x=h.position;if(f===1)return j(h.byteArray,x+o[l].offset+8,o[l].length);for(var v=Ae(o,l,f),E=Q(h.byteArray,v),q=0,A=l;A<l+f;A++)for(var ze=x+o[A].offset+8,N=0;N<o[A].length;N++)E[q++]=h.byteArray[ze++];return E}var at=function(t,r){for(var l=0;l<t.length;l++)if(t[l].offset===r)return l},st=function(t,r,l,f){if(t===r.length-1)return l.length-f;for(var o=r[t+1],h=f+1;h<l.length;h++)if(l[h].offset===o)return h-f;throw\"dicomParser.calculateNumberOfFragmentsForFrame: could not find fragment with offset matching basic offset table\"};function Oe(t,r,l,f,o){if(f=f||r.basicOffsetTable,o=o||r.fragments,t===void 0)throw\"dicomParser.readEncapsulatedImageFrame: missing required parameter 'dataSet'\";if(r===void 0)throw\"dicomParser.readEncapsulatedImageFrame: missing required parameter 'pixelDataElement'\";if(l===void 0)throw\"dicomParser.readEncapsulatedImageFrame: missing required parameter 'frameIndex'\";if(f===void 0)throw\"dicomParser.readEncapsulatedImageFrame: parameter 'pixelDataElement' does not have basicOffsetTable\";if(r.tag!==\"x7fe00010\")throw\"dicomParser.readEncapsulatedImageFrame: parameter 'pixelDataElement' refers to non pixel data tag (expected tag = x7fe00010)\";if(r.encapsulatedPixelData!==!0)throw\"dicomParser.readEncapsulatedImageFrame: parameter 'pixelDataElement' refers to pixel data element that does not have encapsulated pixel data\";if(r.hadUndefinedLength!==!0)throw\"dicomParser.readEncapsulatedImageFrame: parameter 'pixelDataElement' refers to pixel data element that does not have undefined length\";if(r.fragments===void 0)throw\"dicomParser.readEncapsulatedImageFrame: parameter 'pixelDataElement' refers to pixel data element that does not have fragments\";if(f.length===0)throw\"dicomParser.readEncapsulatedImageFrame: basicOffsetTable has zero entries\";if(l<0)throw\"dicomParser.readEncapsulatedImageFrame: parameter 'frameIndex' must be >= 0\";if(l>=f.length)throw\"dicomParser.readEncapsulatedImageFrame: parameter 'frameIndex' must be < basicOffsetTable.length\";var h=f[l],h=at(o,h);if(h===void 0)throw\"dicomParser.readEncapsulatedImageFrame: unable to find fragment that matches basic offset table entry\";return oe(t,r,h,st(l,f,o,h),o)}var qe=!1;function Ne(t,r,l){if(qe||(qe=!0,console&&console.log&&console.log(\"WARNING: dicomParser.readEncapsulatedPixelData() has been deprecated\")),t===void 0)throw\"dicomParser.readEncapsulatedPixelData: missing required parameter 'dataSet'\";if(r===void 0)throw\"dicomParser.readEncapsulatedPixelData: missing required parameter 'element'\";if(l===void 0)throw\"dicomParser.readEncapsulatedPixelData: missing required parameter 'frame'\";if(r.tag!==\"x7fe00010\")throw\"dicomParser.readEncapsulatedPixelData: parameter 'element' refers to non pixel data tag (expected tag = x7fe00010)\";if(r.encapsulatedPixelData!==!0||r.hadUndefinedLength!==!0||r.basicOffsetTable===void 0||r.fragments===void 0)throw\"dicomParser.readEncapsulatedPixelData: parameter 'element' refers to pixel data element that does not have encapsulated pixel data\";if(l<0)throw\"dicomParser.readEncapsulatedPixelData: parameter 'frame' must be >= 0\";return r.basicOffsetTable.length!==0?Oe(t,r,l):oe(t,r,0,r.fragments.length)}u.default={isStringVr:d,isPrivateTag:y,parsePN:w,parseTM:p,parseDA:z,explicitElementToString:D,explicitDataSetToJS:S,createJPEGBasicOffsetTable:H,parseDicomDataSetExplicit:fe,parseDicomDataSetImplicit:le,readFixedString:O,alloc:Q,version:K,bigEndianByteArrayParser:ue,ByteStream:L,sharedCopy:j,DataSet:I,findAndSetUNElementLength:J,findEndOfEncapsulatedElement:T,findItemDelimitationItemAndSetElementLength:te,littleEndianByteArrayParser:$,parseDicom:pe,readDicomElementExplicit:k,readDicomElementImplicit:ie,readEncapsulatedImageFrame:Oe,readEncapsulatedPixelData:Ne,readEncapsulatedPixelDataFromFragments:oe,readPart10Header:ce,readSequenceItemsExplicit:re,readSequenceItemsImplicit:se,readSequenceItem:ae,readTag:P,LEI:\"1.2.840.10008.1.2\",LEE:\"1.2.840.10008.1.2.1\"}}],n={},e.m=a,e.c=n,e.d=function(s,u,c){e.o(s,u)||Object.defineProperty(s,u,{enumerable:!0,get:c})},e.r=function(s){typeof Symbol<\"u\"&&Symbol.toStringTag&&Object.defineProperty(s,Symbol.toStringTag,{value:\"Module\"}),Object.defineProperty(s,\"__esModule\",{value:!0})},e.t=function(s,u){if(1&u&&(s=e(s)),8&u||4&u&&typeof s==\"object\"&&s&&s.__esModule)return s;var c=Object.create(null);if(e.r(c),Object.defineProperty(c,\"default\",{enumerable:!0,value:s}),2&u&&typeof s!=\"string\")for(var m in s)e.d(c,m,function(d){return s[d]}.bind(null,m));return c},e.n=function(s){var u=s&&s.__esModule?function(){return s.default}:function(){return s};return e.d(u,\"a\",u),u},e.o=function(s,u){return Object.prototype.hasOwnProperty.call(s,u)},e.p=\"\",e(e.s=1);function e(s){if(n[s])return n[s].exports;var u=n[s]={i:s,l:!1,exports:{}};return a[s].call(u.exports,u,u.exports,e),u.l=!0,u.exports}var a,n})});var Te=mt(je());var dt=Object.defineProperty,pt=(i,e)=>{for(var a in e)dt(i,a,{get:e[a],enumerable:!0})},vt={hSamp:0,quantTableSel:0,vSamp:0},gt=class{buffer;index;constructor(i,e,a){this.buffer=new Uint8Array(i,e,a),this.index=0}get16(){let i=(this.buffer[this.index]<<8)+this.buffer[this.index+1];return this.index+=2,i}get8(){let i=this.buffer[this.index];return this.index+=1,i}},yt=class{dimX=0;dimY=0;numComp=0;precision=0;components=[];read(i){let e=0,a,n=i.get16();e+=2,this.precision=i.get8(),e+=1,this.dimY=i.get16(),e+=2,this.dimX=i.get16(),e+=2,this.numComp=i.get8(),e+=1;for(let s=1;s<=this.numComp;s+=1){if(e>n)throw new Error(\"ERROR: frame format error\");let u=i.get8();if(e+=1,e>=n)throw new Error(\"ERROR: frame format error [c>=Lf]\");a=i.get8(),e+=1,this.components[u]||(this.components[u]={...vt}),this.components[u].hSamp=a>>4,this.components[u].vSamp=a&15,this.components[u].quantTableSel=i.get8(),e+=1}if(e!==n)throw new Error(\"ERROR: frame format error [Lf!=count]\");return 1}},wt={};pt(wt,{crc32:()=>xt,crcTable:()=>Ze,createArray:()=>Z,makeCRCTable:()=>Ve});var Z=(...i)=>{if(i.length>1){let e=i[0],a=i.slice(1),n=[];for(let s=0;s<e;s++)n[s]=Z(...a);return n}else return Array(i[0]).fill(void 0)},Ve=function(){let i,e=[];for(let a=0;a<256;a++){i=a;for(let n=0;n<8;n++)i=i&1?3988292384^i>>>1:i>>>1;e[a]=i}return e},Ze=Ve(),xt=function(i){let e=new Uint8Array(i),a=-1;for(let n=0;n<e.length;n++)a=a>>>8^Ze[(a^e[n])&255];return(a^-1)>>>0},bt=class Ye{static MSB=2147483648;l;th;v;tc;constructor(){this.l=Z(4,2,16),this.th=[0,0,0,0],this.v=Z(4,2,16,200),this.tc=[[0,0],[0,0],[0,0],[0,0]]}read(e,a){let n=0,s,u,c,m,d,y=e.get16();for(n+=2;n<y;){if(s=e.get8(),n+=1,u=s&15,u>3)throw new Error(\"ERROR: Huffman table ID > 3\");if(c=s>>4,c>2)throw new Error(\"ERROR: Huffman table [Table class > 2 ]\");for(this.th[u]=1,this.tc[u][c]=1,m=0;m<16;m+=1)this.l[u][c][m]=e.get8(),n+=1;for(m=0;m<16;m+=1)for(d=0;d<this.l[u][c][m];d+=1){if(n>y)throw new Error(\"ERROR: Huffman table format error [count>Lh]\");this.v[u][c][m][d]=e.get8(),n+=1}}if(n!==y)throw new Error(\"ERROR: Huffman table format error [count!=Lf]\");for(m=0;m<4;m+=1)for(d=0;d<2;d+=1)this.tc[m][d]!==0&&this.buildHuffTable(a[m][d],this.l[m][d],this.v[m][d]);return 1}buildHuffTable(e,a,n){let s,u,c,m,d;for(u=0,c=0;c<8;c+=1)for(m=0;m<a[c];m+=1)for(d=0;d<256>>c+1;d+=1)e[u]=n[c][m]|c+1<<8,u+=1;for(c=1;u<256;c+=1,u+=1)e[u]=c|Ye.MSB;for(s=1,u=0,c=8;c<16;c+=1)for(m=0;m<a[c];m+=1){for(d=0;d<256>>c-7;d+=1)e[s*256+u]=n[c][m]|c+1<<8,u+=1;if(u>=256){if(u>256)throw new Error(\"ERROR: Huffman table error(1)!\");u=0,s+=1}}}},Et=class Fe{precision=[];tq=[0,0,0,0];quantTables=Z(4,64);static enhanceQuantizationTable=function(e,a){for(let n=0;n<8;n+=1)e[a[0+n]]*=90,e[a[32+n]]*=90,e[a[16+n]]*=118,e[a[48+n]]*=49,e[a[40+n]]*=71,e[a[8+n]]*=126,e[a[56+n]]*=25,e[a[24+n]]*=106;for(let n=0;n<8;n+=1)e[a[0+8*n]]*=90,e[a[4+8*n]]*=90,e[a[2+8*n]]*=118,e[a[6+8*n]]*=49,e[a[5+8*n]]*=71,e[a[1+8*n]]*=126,e[a[7+8*n]]*=25,e[a[3+8*n]]*=106;for(let n=0;n<64;n+=1)e[n]>>=6};read(e,a){let n=0,s,u,c,m=e.get16();for(n+=2;n<m;){if(s=e.get8(),n+=1,u=s&15,u>3)throw new Error(\"ERROR: Quantization table ID > 3\");if(this.precision[u]=s>>4,this.precision[u]===0)this.precision[u]=8;else if(this.precision[u]===1)this.precision[u]=16;else throw new Error(\"ERROR: Quantization table precision error\");if(this.tq[u]=1,this.precision[u]===8){for(c=0;c<64;c+=1){if(n>m)throw new Error(\"ERROR: Quantization table format error\");this.quantTables[u][c]=e.get8(),n+=1}Fe.enhanceQuantizationTable(this.quantTables[u],a)}else{for(c=0;c<64;c+=1){if(n>m)throw new Error(\"ERROR: Quantization table format error\");this.quantTables[u][c]=e.get16(),n+=2}Fe.enhanceQuantizationTable(this.quantTables[u],a)}}if(n!==m)throw new Error(\"ERROR: Quantization table error [count!=Lq]\");return 1}},Pt={acTabSel:0,dcTabSel:0,scanCompSel:0},At=class{ah=0;al=0;numComp=0;selection=0;spectralEnd=0;components=[];read(i){let e=0,a,n,s=i.get16();for(e+=2,this.numComp=i.get8(),e+=1,a=0;a<this.numComp;a+=1){if(this.components[a]={...Pt},e>s)throw new Error(\"ERROR: scan header format error\");this.components[a].scanCompSel=i.get8(),e+=1,n=i.get8(),e+=1,this.components[a].dcTabSel=n>>4,this.components[a].acTabSel=n&15}if(this.selection=i.get8(),e+=1,this.spectralEnd=i.get8(),e+=1,n=i.get8(),this.ah=n>>4,this.al=n&15,e+=1,e!==s)throw new Error(\"ERROR: scan header format error [count!=Ns]\");return 1}},$e=(function(){let i=new ArrayBuffer(2);return new DataView(i).setInt16(0,256,!0),new Int16Array(i)[0]===256})(),Je=class W{static IDCT_P=[0,5,40,16,45,2,7,42,21,56,8,61,18,47,1,4,41,23,58,13,32,24,37,10,63,17,44,3,6,43,20,57,15,34,29,48,53,26,39,9,60,19,46,22,59,12,33,31,50,55,25,36,11,62,14,35,28,49,52,27,38,30,51,54];static TABLE=[0,1,5,6,14,15,27,28,2,4,7,13,16,26,29,42,3,8,12,17,25,30,41,43,9,11,18,24,31,40,44,53,10,19,23,32,39,45,52,54,20,22,33,38,46,51,55,60,21,34,37,47,50,56,59,61,35,36,48,49,57,58,62,63];static MAX_HUFFMAN_SUBTREE=50;static MSB=2147483648;static RESTART_MARKER_BEGIN=65488;static RESTART_MARKER_END=65495;buffer=null;stream=null;frame=new yt;huffTable=new bt;quantTable=new Et;scan=new At;DU=Z(10,4,64);HuffTab=Z(4,2,50*256);IDCT_Source=[];nBlock=[];acTab=Z(10,1);dcTab=Z(10,1);qTab=Z(10,1);marker=0;markerIndex=0;numComp=0;restartInterval=0;selection=0;xDim=0;yDim=0;xLoc=0;yLoc=0;outputData=null;restarting=!1;mask=0;numBytes=0;precision=void 0;components=[];getter=null;setter=null;output=null;selector=null;constructor(e,a){this.buffer=e??null,this.numBytes=a??0}decompress(e,a,n){return this.decode(e,a,n).buffer}decode(e,a,n,s){let u=0,c=[],m,d,y=[],w=[],p;e&&(this.buffer=e),s!==void 0&&(this.numBytes=s),this.stream=new gt(this.buffer,a,n),this.buffer=null,this.xLoc=0,this.yLoc=0;let g=this.stream.get16();if(g!==65496)throw new Error(\"Not a JPEG file\");for(g=this.stream.get16();g>>4!==4092||g===65476;){switch(g){case 65476:this.huffTable.read(this.stream,this.HuffTab);break;case 65484:throw new Error(\"Program doesn't support arithmetic coding. (format throw new IOException)\");case 65499:this.quantTable.read(this.stream,W.TABLE);break;case 65501:this.restartInterval=this.readNumber()??0;break;case 65504:case 65505:case 65506:case 65507:case 65508:case 65509:case 65510:case 65511:case 65512:case 65513:case 65514:case 65515:case 65516:case 65517:case 65518:case 65519:this.readApp();break;case 65534:this.readComment();break;default:if(g>>8!==255)throw new Error(\"ERROR: format throw new IOException! (decode)\")}g=this.stream.get16()}if(g<65472||g>65479)throw new Error(\"ERROR: could not handle arithmetic code!\");this.frame.read(this.stream),g=this.stream.get16();do{for(;g!==65498;){switch(g){case 65476:this.huffTable.read(this.stream,this.HuffTab);break;case 65484:throw new Error(\"Program doesn't support arithmetic coding. (format throw new IOException)\");case 65499:this.quantTable.read(this.stream,W.TABLE);break;case 65501:this.restartInterval=this.readNumber()??0;break;case 65504:case 65505:case 65506:case 65507:case 65508:case 65509:case 65510:case 65511:case 65512:case 65513:case 65514:case 65515:case 65516:case 65517:case 65518:case 65519:this.readApp();break;case 65534:this.readComment();break;default:if(g>>8!==255)throw new Error(\"ERROR: format throw new IOException! (Parser.decode)\")}g=this.stream.get16()}switch(this.precision=this.frame.precision,this.components=this.frame.components,this.numBytes||(this.numBytes=Math.round(Math.ceil(this.precision/8))),this.numBytes===1?this.mask=255:this.mask=65535,this.scan.read(this.stream),this.numComp=this.scan.numComp,this.selection=this.scan.selection,this.numBytes===1?this.numComp===3?(this.getter=this.getValueRGB,this.setter=this.setValueRGB,this.output=this.outputRGB):(this.getter=this.getValue8,this.setter=this.setValue8,this.output=this.outputSingle):(this.getter=this.getValue8,this.setter=this.setValue8,this.output=this.outputSingle),this.selection){case 2:this.selector=this.select2;break;case 3:this.selector=this.select3;break;case 4:this.selector=this.select4;break;case 5:this.selector=this.select5;break;case 6:this.selector=this.select6;break;case 7:this.selector=this.select7;break;default:this.selector=this.select1;break}for(m=0;m<this.numComp;m+=1)d=this.scan.components[m].scanCompSel,this.qTab[m]=this.quantTable.quantTables[this.components[d].quantTableSel],this.nBlock[m]=this.components[d].vSamp*this.components[d].hSamp,this.dcTab[m]=this.HuffTab[this.scan.components[m].dcTabSel][0],this.acTab[m]=this.HuffTab[this.scan.components[m].acTabSel][1];for(this.xDim=this.frame.dimX,this.yDim=this.frame.dimY,this.numBytes===1?this.outputData=new Uint8Array(new ArrayBuffer(this.xDim*this.yDim*this.numBytes*this.numComp)):this.outputData=new Uint16Array(new ArrayBuffer(this.xDim*this.yDim*this.numBytes*this.numComp)),u+=1;;){for(y[0]=0,w[0]=0,m=0;m<10;m+=1)c[m]=1<<this.precision-1;if(this.restartInterval===0){for(g=this.decodeUnit(c,y,w);g===0&&this.xLoc<this.xDim&&this.yLoc<this.yDim;)this.output(c),g=this.decodeUnit(c,y,w);break}for(p=0;p<this.restartInterval&&(this.restarting=p===0,g=this.decodeUnit(c,y,w),this.output(c),g===0);p+=1);if(g===0&&(this.markerIndex!==0?(g=65280|this.marker,this.markerIndex=0):g=this.stream.get16()),!(g>=W.RESTART_MARKER_BEGIN&&g<=W.RESTART_MARKER_END))break}g===65500&&u===1&&(this.readNumber(),g=this.stream.get16())}while(g!==65497&&this.xLoc<this.xDim&&this.yLoc<this.yDim&&u===0);return this.outputData}decodeUnit(e,a,n){return this.numComp===1?this.decodeSingle(e,a,n):this.numComp===3?this.decodeRGB(e,a,n):-1}select1(e){return this.getPreviousX(e)}select2(e){return this.getPreviousY(e)}select3(e){return this.getPreviousXY(e)}select4(e){return this.getPreviousX(e)+this.getPreviousY(e)-this.getPreviousXY(e)}select5(e){return this.getPreviousX(e)+(this.getPreviousY(e)-this.getPreviousXY(e)>>1)}select6(e){return this.getPreviousY(e)+(this.getPreviousX(e)-this.getPreviousXY(e)>>1)}select7(e){return(this.getPreviousX(e)+this.getPreviousY(e))/2}decodeRGB(e,a,n){if(this.selector===null)throw new Error(\"decode hasn't run yet\");let s,u,c,m,d,y,w;for(e[0]=this.selector(0),e[1]=this.selector(1),e[2]=this.selector(2),m=0;m<this.numComp;m+=1)for(c=this.qTab[m],s=this.acTab[m],u=this.dcTab[m],d=0;d<this.nBlock[m];d+=1){for(y=0;y<this.IDCT_Source.length;y+=1)this.IDCT_Source[y]=0;let p=this.getHuffmanValue(u,a,n);if(p>=65280)return p;for(e[m]=this.IDCT_Source[0]=e[m]+this.getn(n,p,a,n),this.IDCT_Source[0]*=c[0],w=1;w<64;w+=1){if(p=this.getHuffmanValue(s,a,n),p>=65280)return p;if(w+=p>>4,(p&15)===0){if(p>>4===0)break}else this.IDCT_Source[W.IDCT_P[w]]=this.getn(n,p&15,a,n)*c[w]}}return 0}decodeSingle(e,a,n){if(this.selector===null)throw new Error(\"decode hasn't run yet\");let s,u,c,m;for(this.restarting?(this.restarting=!1,e[0]=1<<this.frame.precision-1):e[0]=this.selector(),u=0;u<this.nBlock[0];u+=1){if(s=this.getHuffmanValue(this.dcTab[0],a,n),s>=65280)return s;if(c=this.getn(e,s,a,n),m=c>>8,m>=W.RESTART_MARKER_BEGIN&&m<=W.RESTART_MARKER_END)return m;e[0]+=c}return 0}getHuffmanValue(e,a,n){let s,u;if(!this.stream)throw new Error(\"stream not initialized\");if(n[0]<8?(a[0]<<=8,u=this.stream.get8(),u===255&&(this.marker=this.stream.get8(),this.marker!==0&&(this.markerIndex=9)),a[0]|=u):n[0]-=8,s=e[a[0]>>n[0]],(s&W.MSB)!==0){if(this.markerIndex!==0)return this.markerIndex=0,65280|this.marker;a[0]&=65535>>16-n[0],a[0]<<=8,u=this.stream.get8(),u===255&&(this.marker=this.stream.get8(),this.marker!==0&&(this.markerIndex=9)),a[0]|=u,s=e[(s&255)*256+(a[0]>>n[0])],n[0]+=8}if(n[0]+=8-(s>>8),n[0]<0)throw new Error(\"index=\"+n[0]+\" temp=\"+a[0]+\" code=\"+s+\" in HuffmanValue()\");return n[0]<this.markerIndex?(this.markerIndex=0,65280|this.marker):(a[0]&=65535>>16-n[0],s&255)}getn(e,a,n,s){let u,c;if(this.stream===null)throw new Error(\"stream not initialized\");if(a===0)return 0;if(a===16)return e[0]>=0?-32768:32768;if(s[0]-=a,s[0]>=0){if(s[0]<this.markerIndex&&!this.isLastPixel())return this.markerIndex=0,(65280|this.marker)<<8;u=n[0]>>s[0],n[0]&=65535>>16-s[0]}else{if(n[0]<<=8,c=this.stream.get8(),c===255&&(this.marker=this.stream.get8(),this.marker!==0&&(this.markerIndex=9)),n[0]|=c,s[0]+=8,s[0]<0){if(this.markerIndex!==0)return this.markerIndex=0,(65280|this.marker)<<8;n[0]<<=8,c=this.stream.get8(),c===255&&(this.marker=this.stream.get8(),this.marker!==0&&(this.markerIndex=9)),n[0]|=c,s[0]+=8}if(s[0]<0)throw new Error(\"index=\"+s[0]+\" in getn()\");if(s[0]<this.markerIndex)return this.markerIndex=0,(65280|this.marker)<<8;u=n[0]>>s[0],n[0]&=65535>>16-s[0]}return u<1<<a-1&&(u+=(-1<<a)+1),u}getPreviousX(e=0){if(this.getter===null)throw new Error(\"decode hasn't run yet\");return this.xLoc>0?this.getter(this.yLoc*this.xDim+this.xLoc-1,e):this.yLoc>0?this.getPreviousY(e):1<<this.frame.precision-1}getPreviousXY(e=0){if(this.getter===null)throw new Error(\"decode hasn't run yet\");return this.xLoc>0&&this.yLoc>0?this.getter((this.yLoc-1)*this.xDim+this.xLoc-1,e):this.getPreviousY(e)}getPreviousY(e=0){if(this.getter===null)throw new Error(\"decode hasn't run yet\");return this.yLoc>0?this.getter((this.yLoc-1)*this.xDim+this.xLoc,e):this.getPreviousX(e)}isLastPixel(){return this.xLoc===this.xDim-1&&this.yLoc===this.yDim-1}outputSingle(e){if(this.setter===null)throw new Error(\"decode hasn't run yet\");this.xLoc<this.xDim&&this.yLoc<this.yDim&&(this.setter(this.yLoc*this.xDim+this.xLoc,this.mask&e[0]),this.xLoc+=1,this.xLoc>=this.xDim&&(this.yLoc+=1,this.xLoc=0))}outputRGB(e){if(this.setter===null)throw new Error(\"decode hasn't run yet\");let a=this.yLoc*this.xDim+this.xLoc;this.xLoc<this.xDim&&this.yLoc<this.yDim&&(this.setter(a,e[0],0),this.setter(a,e[1],1),this.setter(a,e[2],2),this.xLoc+=1,this.xLoc>=this.xDim&&(this.yLoc+=1,this.xLoc=0))}setValue8(e,a){if(!this.outputData)throw new Error(\"output data not ready\");$e?this.outputData[e]=a:this.outputData[e]=(a&255)<<8|a>>8&255}getValue8(e){if(this.outputData===null)throw new Error(\"output data not ready\");if($e)return this.outputData[e];{let a=this.outputData[e];return(a&255)<<8|a>>8&255}}setValueRGB(e,a,n=0){this.outputData!==null&&(this.outputData[e*3+n]=a)}getValueRGB(e,a){if(this.outputData===null)throw new Error(\"output data not ready\");return this.outputData[e*3+a]}readApp(){if(this.stream===null)return null;let e=0,a=this.stream.get16();for(e+=2;e<a;)this.stream.get8(),e+=1;return a}readComment(){if(this.stream===null)return null;let e=\"\",a=0,n=this.stream.get16();for(a+=2;a<n;)e+=this.stream.get8(),a+=1;return e}readNumber(){if(this.stream===null)return null;if(this.stream.get16()!==4)throw new Error(\"ERROR: Define number format throw new IOException [Ld!=4]\");return this.stream.get16()}};var M=Uint8Array,me=Uint16Array,Dt=Int32Array,Qe=new M([0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0,0,0,0]),Ke=new M([0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13,0,0]),St=new M([16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15]),We=function(i,e){for(var a=new me(31),n=0;n<31;++n)a[n]=e+=1<<i[n-1];for(var s=new Dt(a[30]),n=1;n<30;++n)for(var u=a[n];u<a[n+1];++u)s[u]=u-a[n]<<5|n;return{b:a,r:s}},_e=We(Qe,2),et=_e.b,Tt=_e.r;et[28]=258,Tt[258]=28;var tt=We(Ke,0),It=tt.b,tr=tt.r,Me=new me(32768);for(b=0;b<32768;++b)_=(b&43690)>>1|(b&21845)<<1,_=(_&52428)>>2|(_&13107)<<2,_=(_&61680)>>4|(_&3855)<<4,Me[b]=((_&65280)>>8|(_&255)<<8)>>1;var _,b,ge=(function(i,e,a){for(var n=i.length,s=0,u=new me(e);s<n;++s)i[s]&&++u[i[s]-1];var c=new me(e);for(s=1;s<e;++s)c[s]=c[s-1]+u[s-1]<<1;var m;if(a){m=new me(1<<e);var d=15-e;for(s=0;s<n;++s)if(i[s])for(var y=s<<4|i[s],w=e-i[s],p=c[i[s]-1]++<<w,g=p|(1<<w)-1;p<=g;++p)m[Me[p]>>d]=y}else for(m=new me(n),s=0;s<n;++s)i[s]&&(m[s]=Me[c[i[s]-1]++]>>15-i[s]);return m}),we=new M(288);for(b=0;b<144;++b)we[b]=8;var b;for(b=144;b<256;++b)we[b]=9;var b;for(b=256;b<280;++b)we[b]=7;var b;for(b=280;b<288;++b)we[b]=8;var b,rt=new M(32);for(b=0;b<32;++b)rt[b]=5;var b;var Ot=ge(we,9,1);var zt=ge(rt,5,1),ke=function(i){for(var e=i[0],a=1;a<i.length;++a)i[a]>e&&(e=i[a]);return e},V=function(i,e,a){var n=e/8|0;return(i[n]|i[n+1]<<8)>>(e&7)&a},Re=function(i,e){var a=e/8|0;return(i[a]|i[a+1]<<8|i[a+2]<<16)>>(e&7)},Bt=function(i){return(i+7)/8|0},Le=function(i,e,a){return(e==null||e<0)&&(e=0),(a==null||a>i.length)&&(a=i.length),new M(i.subarray(e,a))};var Ut=[\"unexpected EOF\",\"invalid block type\",\"invalid length/literal\",\"invalid distance\",\"stream finished\",\"no stream handler\",,\"no callback\",\"invalid UTF-8 data\",\"invalid extra field\",\"date not in range 1980-2099\",\"filename too long\",\"stream finishing\",\"invalid zip data\",\"comment too long\"],R=function(i,e,a){var n=new Error(e||Ut[i]);if(n.code=i,Error.captureStackTrace&&Error.captureStackTrace(n,R),!a)throw n;return n},Ft=function(i,e,a,n){var s=i.length,u=n?n.length:0,c=s*8,m=!a,d=e.i,y=m||d!=2,w=e.f||0,p=e.p||0,g=e.b||0,z=e.l,D=e.d,S=e.m,B=e.n;if(!s||w&&!z)return m?new M(0):a.subarray(0,e.b||0);m&&(a=new M(s*3));var C=function(pe){var Ae=a.length;if(pe>Ae){var oe=new M(Math.max(Ae*2,pe));oe.set(a),a=oe}};do{if(!z){w=V(i,p,1);var H=V(i,p+1,3);if(p+=3,H)if(H==1)z=Ot,D=zt,S=9,B=5;else if(H==2){var O=V(i,p,31)+257,ee=V(i,p+10,15)+4,U=O+V(i,p+5,31)+1;p+=14;for(var I=new M(U),te=new M(19),F=0;F<ee;++F)te[St[F]]=V(i,p+F*3,7);p+=ee*3;for(var ie=ke(te),ae=(1<<ie)-1,Ee=ge(te,ie,1),F=0;F<U;){var se=Ee[V(i,p,ae)];p+=se&15;var P=se>>4;if(P<16)I[F++]=P;else{var X=0,re=0;for(P==16?(re=3+V(i,p,3),p+=2,X=I[F-1]):P==17?(re=3+V(i,p,7),p+=3):P==18&&(re=11+V(i,p,127),p+=7);re--;)I[F++]=X}}var Pe=I.subarray(0,O),k=I.subarray(O);S=ke(Pe),B=ke(k),z=ge(Pe,S,1),D=ge(k,B,1)}else R(1);else{var P=Bt(p)+4,T=i[P-4]|i[P-3]<<8,J=P+T;if(J>s){d&&R(0);break}y&&C(g+T),a.set(i.subarray(P,Math.min(J,P+a.length-g)),g),e.b=g+=T,e.p=p=J*8,e.f=w;continue}if(p>c){d&&R(0);break}}y&&C(g+131072);for(var fe=(1<<S)-1,le=(1<<B)-1,Q=p;;Q=p){var X=z[Re(i,p)&fe],K=X>>4;if(p+=X&15,p>c){d&&R(0);break}if(X||R(2),K<256)a[g++]=K;else if(K==256){Q=p,z=null;break}else{var ue=K-254;if(K>264){var F=K-257,j=Qe[F];ue=V(i,p,(1<<j)-1)+et[F],p+=j}var he=D[Re(i,p)&le],L=he>>4;he||R(3),p+=he&15;var k=It[L];if(L>3){var j=Ke[L];k+=Re(i,p)&(1<<j)-1,p+=j}if(p>c){d&&R(0);break}y&&C(g+131072);var $=g+ue;if(g<k){var ce=u-k,Ie=Math.min(k,$);for(ce+g<0&&R(3);g<Ie;++g)a[g]=n[ce+g]}for(;g<$;++g)a[g]=a[g-k]}}e.l=z,e.p=Q,e.b=g,e.f=w,z&&(w=1,e.m=S,e.d=D,e.n=B)}while(!w&&(y||g<a.length));return g!=a.length&&m?Le(a,0,g):a.subarray(0,g)};var kt=new M(0);var Y=function(i,e){return i[e]|i[e+1]<<8},G=function(i,e){return(i[e]|i[e+1]<<8|i[e+2]<<16|i[e+3]<<24)>>>0},ye=function(i,e){return G(i,e)+G(i,e+4)*4294967296};function Rt(i,e){return Ft(i,{i:2},e&&e.out,e&&e.dictionary)}var Ce=typeof TextDecoder<\"u\"&&new TextDecoder,Mt=0;try{Ce.decode(kt,{stream:!0}),Mt=1}catch{}var Ct=function(i){for(var e=\"\",a=0;;){var n=i[a++],s=(n>127)+(n>223)+(n>239);if(a+s>i.length)return{s:e,r:Le(i,a-1)};s?s==3?(n=((n&15)<<18|(i[a++]&63)<<12|(i[a++]&63)<<6|i[a++]&63)-65536,e+=String.fromCharCode(55296|n>>10,56320|n&1023)):s&1?e+=String.fromCharCode((n&31)<<6|i[a++]&63):e+=String.fromCharCode((n&15)<<12|(i[a++]&63)<<6|i[a++]&63):e+=String.fromCharCode(n)}};function Xe(i,e){if(e){for(var a=\"\",n=0;n<i.length;n+=16384)a+=String.fromCharCode.apply(null,i.subarray(n,n+16384));return a}else{if(Ce)return Ce.decode(i);var s=Ct(i),u=s.s,a=s.r;return a.length&&R(8),u}}var Lt=function(i,e){return e+30+Y(i,e+26)+Y(i,e+28)},qt=function(i,e,a){return e?Xe(i):a?a(i):Xe(i,!0)},Nt=function(i){return new Date((i>>25)+1980,(i>>21&15)-1,i>>16&31,i>>11&31,i>>5&63,(i&31)<<1)},Gt=function(i,e,a){var n=Y(i,e+28),s=Y(i,e+30),u=qt(i.subarray(e+46,e+46+n),Y(i,e+8)&2048,a),c=e+46+n,m=Ht(i,c,s,G(i,e+20),G(i,e+24),G(i,e+42)),d=m[0],y=m[1],w=m[2];return[Y(i,e+10),Nt(G(i,e+12)),d,y,u,c+s+Y(i,e+32),G(i,e+38),w]},Ht=function(i,e,a,n,s,u){var c=n==4294967295,m=s==4294967295,d=u==4294967295,y=e+a,w=c+m+d;if(w){for(;e+4<y;e+=4+Y(i,e+2))if(Y(i,e)==1)return[c?ye(i,e+4+8*m):n,m?ye(i,e+4):s,d?ye(i,e+4+8*(m+c)):u,1]}return[n,s,u,0]};function nt(i,e){for(var a=Object.create(null),n=i.length,s=n-22;G(i,s)!=101010256;--s)(s<0||n-s>65558)&&R(13);var u=Y(i,s+8),c=G(i,s+16);if(G(i,s-20)==117853008){var m=ye(i,s-12);G(i,m)==101075792&&(u=G(i,m+32),c=ye(i,m+48))}if(!u)return a;for(var d=e&&e.filter,y=e&&e.filenameDecoder,w=0;w<u;++w){var p=Gt(i,c,y),g=p[0],z=p[1],D=p[2],S=p[3],B=p[4],C=p[5],H=p[6],P=p[7],T=Lt(i,P);c=C,(c>n||T+D>n||g==8&&S>D*1032)&&R(13),(!d||d({name:B,compression:g,mtime:z,attrs:H,size:D,originalSize:S}))&&(g?g==8?a[B]=Rt(i.subarray(T,T+D),{out:new M(S)}):R(14,\"unknown compression type \"+g):a[B]=Le(i,T,T+D))}return a}var de=new Map,xe=\"1.2.840.10008.1.2\",jt=[xe,xe+\".1\",xe+\".4.57\",xe+\".4.70\"],be=i=>{throw new Error(i)},Se=i=>postMessage({text:i}),De=(i,e,a=1e-4)=>i.length===e.length&&i.every((n,s)=>Math.abs(n-e[s])<a);function $t(i,e){if(i.length<132||String.fromCharCode(...i.subarray(128,132))!==\"DICM\")return;let a=Te.default.parseDicom(i,{untilTag:\"x7fe00010\"}),n=d=>(a.string(\"x\"+d)||\"\").trim(),s=d=>a.uint16(\"x\"+d);if(n(\"00080060\")!==\"CT\"||/LOCALIZER|SCOUT/i.test(n(\"00080008\")))return;let u=n(\"0020000e\");if(!u)return;let c=d=>n(d).split(\"\\\\\").map(y=>y.trim()?Number(y):NaN),m={source:e,series:n(\"00200011\"),kernel:n(\"00181210\"),study:n(\"0020000d\"),ref:n(\"00200052\"),pos:c(\"00200032\"),dir:c(\"00200037\"),pixel:c(\"00280030\"),cols:s(\"00280011\"),rows:s(\"00280010\"),syntax:n(\"00020010\"),bits:s(\"00280101\"),high:s(\"00280102\"),signed:s(\"00280103\"),allocated:s(\"00280100\"),channels:s(\"00280002\"),frames:Number(n(\"00280008\")||1),mono:n(\"00280004\"),slope:Number(n(\"00281053\")||1),intercept:Number(n(\"00281052\")||0)};de.has(u)||de.set(u,[]),de.get(u).push(m)}function it(i){let e=i[0];if(i.some(n=>n.frames!==1))return\"\\u6682\\u4E0D\\u652F\\u6301\\u591A\\u5E27 CT\";if(i.length<2)return\"\\u81F3\\u5C11\\u9700\\u8981\\u4E24\\u5C42 CT\";if(![1,-1].some(n=>[1,-1].some(s=>De(e.dir,[n,0,0,0,s,0],1e-5))))return\"\\u4EC5\\u652F\\u6301\\u6807\\u51C6\\u8F74\\u4F4D\\uFF0C\\u6682\\u4E0D\\u652F\\u6301\\u659C\\u91C7\\u96C6\";if(e.pixel.length!==2||!e.pixel.every(n=>n>0&&n<100))return\"\\u50CF\\u7D20\\u95F4\\u8DDD\\u7F3A\\u5931\\u6216\\u65E0\\u6548\";if(!e.cols||!e.rows||e.cols>2048||e.rows>2048)return\"\\u56FE\\u50CF\\u5C3A\\u5BF8\\u65E0\\u6548\\u6216\\u8FC7\\u5927\";for(let n of i){if(!jt.includes(n.syntax))return\"\\u6682\\u4E0D\\u652F\\u6301\\u6B64\\u538B\\u7F29\\u7F16\\u7801\";if(n.allocated!==16||!(n.bits>0&&n.bits<=16)||n.high!==n.bits-1||![0,1].includes(n.signed)||n.channels!==1||n.mono!==\"MONOCHROME2\")return\"\\u9700 16 \\u4F4D\\u5BB9\\u5668\\u3001\\u5355\\u901A\\u9053 MONOCHROME2\";if(!Number.isFinite(n.slope)||!n.slope||!Number.isFinite(n.intercept))return\"\\u7070\\u5EA6\\u8F6C\\u6362\\u53C2\\u6570\\u5F02\\u5E38\";if(n.study!==e.study||n.ref!==e.ref||n.cols!==e.cols||n.rows!==e.rows||!De(n.pixel,e.pixel)||!De(n.dir,e.dir))return\"\\u5E8F\\u5217\\u5185\\u51E0\\u4F55\\u4FE1\\u606F\\u4E0D\\u4E00\\u81F4\";if(n.pos.length!==3||!n.pos.every(Number.isFinite)||!De(n.pos.slice(0,2),e.pos.slice(0,2),.05))return\"\\u4F4D\\u7F6E\\u7F3A\\u5931\\u6216\\u5B58\\u5728\\u5C42\\u95F4\\u504F\\u79FB\"}i.sort((n,s)=>n.pos[2]-s.pos[2]);let a=(i[i.length-1].pos[2]-i[0].pos[2])/(i.length-1);if(!(a>0&&a<100)||i.some((n,s)=>s&&(n.pos[2]<=i[s-1].pos[2]||Math.abs(n.pos[2]-i[s-1].pos[2]-a)>Math.max(.01,a*.02))))return\"\\u5C42\\u8DDD\\u4E0D\\u5747\\u6216\\u5B58\\u5728\\u91CD\\u590D\\u4F4D\\u7F6E\\uFF0C\\u8BF7\\u68C0\\u67E5\\u7F3A\\u5C42\";i.dz=a}async function Vt(i){de.clear();let e=0;function a(s,u){try{$t(s,u)}catch{e++}}if(i.length===1&&/\\.zip$/i.test(i[0].name)){i[0].size>768*1024**2&&be(\"ZIP \\u5927\\u4E8E 768 MB\\uFF0C\\u8BF7\\u5148\\u89E3\\u538B\\u518D\\u9009\\u62E9\\u6587\\u4EF6\\u5939\"),Se(\"\\u6B63\\u5728\\u672C\\u5730\\u89E3\\u538B ZIP\\u2026\");let s=0,u=!1,c=nt(new Uint8Array(await i[0].arrayBuffer()),{filter:d=>/\\.(exe|dll|txt|ini|pdf|jpg|png|zip)$/i.test(d.name)||d.originalSize<132?!1:(s+=d.originalSize,s>900*1024**2||d.originalSize>32*1024**2?(u=!0,!1):!0)});u&&be(\"\\u89E3\\u538B\\u5185\\u5BB9\\u8FC7\\u5927\\uFF0C\\u8BF7\\u5148\\u89E3\\u538B\\u518D\\u9009\\u6587\\u4EF6\\u5939\");let m=Object.values(c);m.forEach((d,y)=>{y%50===0&&Se(`\\u89E3\\u6790\\u5E8F\\u5217 ${y} / ${m.length}`),a(d,d)})}else for(let s=0;s<i.length;s++){s%25===0&&Se(`\\u626B\\u63CF\\u6587\\u4EF6 ${s} / ${i.length}`);let u=i[s];if(!(u.size<132||/\\.(exe|dll|txt|ini|zip)$/i.test(u.name))){if(u.size>32*1024**2){e++;continue}a(new Uint8Array(await u.arrayBuffer()),u)}}let n=[...de.values()].map((s,u)=>{let c=it(s),m=s[0];return{id:u,error:c,count:s.length,label:`\\u5E8F\\u5217 ${m.series||u+1} \\xB7 ${m.kernel.slice(0,32)} \\xB7 ${s.length} \\u5C42 \\xB7 ${m.cols||\"?\"}\\xD7${m.rows||\"?\"}${c?\" \\xB7 \"+c:\" \\xB7 \\u5C42\\u8DDD \"+Number(s.dz.toFixed(4))+\" mm\"}`}});n.sort((s,u)=>+!!s.error-+!!u.error||u.count-s.count),postMessage({list:n,bad:e})}function Zt(i,e){let a=Te.default.parseDicom(i),n=a.elements.x7fe00010;n||be(\"\\u5207\\u7247\\u6CA1\\u6709\\u50CF\\u7D20\\u6570\\u636E\");let s;if(e.syntax.startsWith(xe+\".4.\")){let y=Te.default.readEncapsulatedPixelDataFromFragments(a,n,0,n.fragments.length);s=new Uint8Array(new Je().decompress(y.buffer,y.byteOffset,y.byteLength))}else s=i.subarray(n.dataOffset,n.dataOffset+n.length);s.length!==2*e.cols*e.rows&&be(\"\\u5207\\u7247\\u50CF\\u7D20\\u957F\\u5EA6\\u5F02\\u5E38\");let u=new DataView(s.buffer,s.byteOffset,s.byteLength),c=32-e.bits,m=(1<<e.bits)-1,d=new Float32Array(e.cols*e.rows);for(let y=0;y<d.length;y++){let w=u.getUint16(y*2,!0);d[y]=(e.signed?w<<c>>c:w&m)*e.slope+e.intercept}return d}async function Yt(i){let e=[...de.values()][i];(!e||it(e))&&be(\"\\u8BF7\\u91CD\\u65B0\\u9009\\u62E9\\u6709\\u6548\\u5E8F\\u5217\");let a=e[0],n=a.cols,s=a.rows,u=e.length,c=Math.min(1,448/Math.max(n,s),Math.sqrt(65e6/(n*s*Math.min(u,512)))),m=Math.max(1,Math.floor(n*c)),d=Math.max(1,Math.floor(s*c)),y=Math.min(u,512),w=new Uint8Array(m*d*y);for(let p=0;p<y;p++){p%5===0&&Se(`\\u89E3\\u7801\\u5E76\\u91CD\\u5EFA ${p+1} / ${y}`);let g=e[Math.round(p*(u-1)/(y-1))],z=g.source instanceof Uint8Array?g.source:new Uint8Array(await g.source.arrayBuffer()),D=Zt(z,g);for(let S=0;S<d;S++){let B=((g.dir[4]<0?d-1-S:S)+.5)*s/d-.5,C=Math.floor(B),H=Math.min(s-1,C+1),P=B-C;for(let T=0;T<m;T++){let J=((g.dir[0]<0?m-1-T:T)+.5)*n/m-.5,O=Math.floor(J),ee=Math.min(n-1,O+1),U=J-O,I=(1-P)*((1-U)*D[C*n+O]+U*D[C*n+ee])+P*((1-U)*D[H*n+O]+U*D[H*n+ee]);w[(p*d+S)*m+T]=Math.max(0,Math.min(255,Math.round((I+1024)/10)))}}}postMessage({volume:{data:w,dims:[m,d,y],source:[n,s,u],spacing:[a.pixel[1]*n/m,a.pixel[0]*s/d,e.dz*(u-1)/(y-1)],sourceStep:e.dz,series:a.series||String(i+1)}},[w.buffer])}onmessage=async({data:i})=>{try{i.files?await Vt(i.files):await Yt(i.id)}catch(e){postMessage({error:/[\\u4e00-\\u9fa5]/.test(e.message)?e.message:\"\\u8BFB\\u53D6\\u5931\\u8D25\\uFF0C\\u8BF7\\u786E\\u8BA4\\u6587\\u4EF6\\u5B8C\\u6574\\u3001ZIP \\u672A\\u52A0\\u5BC6\\u4E14\\u7F16\\u7801\\u53D7\\u652F\\u6301\\u3002\"})}};})();\n/*! Bundled license information:\n\ndicom-parser/dist/dicomParser.min.js:\n  (*! dicom-parser - 1.8.12 - 2023-02-20 | (c) 2017 Chris Hafey | https://github.com/cornerstonejs/dicomParser *)\n*/\n"],{type:'text/javascript'}));
+ let worker,selected;
+ function stop(){worker?.terminate();worker=null;list.replaceChildren();load.disabled=true;$('busy').hidden=true}
+ function message(text,busy=false){status.textContent=text;$('busy').hidden=!busy}
+ function select(files){
+  if(!files.length)return;stop();message('正在读取本地文件…',true);
+  try{worker=new Worker(url)}catch{message('浏览器禁止后台解码，请下载后用新版桌面浏览器打开。');return}
+  worker.onerror=()=>{stop();message('解码器运行失败，请尝试解压后按单个序列选择文件。')};
+  worker.onmessage=({data})=>{
+   if(data.text)return message(data.text,true);
+   if(data.error){stop();message(data.error);return}
+   if(data.volume){stop();dialog.close();window.startCT(data.volume);window.scrollTo(0,0);return}
+   const valid=data.list.filter(s=>!s.error);
+   message((valid.length?`发现 ${valid.length} 组可用 CT，请根据层数、重建核和层距选择。`:'未找到可重建的 CT，请选择完整的单帧轴位 DICOM 序列。')+(data.bad?` ${data.bad} 个文件无法读取。`:''));
+   for(const s of data.list){const btn=document.createElement('button');btn.textContent=s.label;btn.disabled=!!s.error;list.append(btn);
+    btn.onclick=()=>{for(const item of list.children)item.setAttribute('aria-pressed',String(item===btn));selected=s.id;load.disabled=false};
+    if(s===valid[0])btn.click();
+   }
+  };
+  worker.postMessage({files});
+ }
+ for(const mode of ['folder','files','zip']){
+  const input=$(mode+'Input');$(mode+'Btn').onclick=()=>input.click();input.onchange=()=>{select([...input.files]);input.value=''};
+ }
+ load.onclick=()=>{load.disabled=true;list.replaceChildren();message('正在重建…',true);worker.postMessage({id:selected})};
+ $('openImport').onclick=()=>dialog.showModal();$('dismiss').onclick=()=>dialog.close();$('demo').onclick=()=>location.reload();
+ const initial=status.textContent;dialog.onclose=()=>{stop();message(initial)};
+})();
+
+document.getElementById("loading").remove();document.getElementById("openImport").click();
+});</script>
+</body>
+</html>
